@@ -26,6 +26,7 @@
   var localTurnDeadline = null;
   var localDealing = false;
   var dealTimerId = null;
+  var gameOverTimerId = null;
   var lastTickSec = -1;
   var lastResultRoundKey = '';
 
@@ -64,6 +65,10 @@
     if (dealTimerId) {
       clearTimeout(dealTimerId);
       dealTimerId = null;
+    }
+    if (gameOverTimerId) {
+      clearTimeout(gameOverTimerId);
+      gameOverTimerId = null;
     }
     localDealing = false;
   }
@@ -895,7 +900,8 @@
       triggerFxBanner('反春！ ×2', 'spring');
       delay = 1150;
     }
-    setTimeout(function () {
+    gameOverTimerId = setTimeout(function () {
+      gameOverTimerId = null;
       showResultModal(vs);
     }, delay);
   }
