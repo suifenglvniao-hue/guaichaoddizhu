@@ -402,6 +402,8 @@
 
     var restartBtn = el('btn-restart');
     restartBtn.classList.toggle('hidden', vs.isOnline);
+    var homeBtn = el('btn-home');
+    if (homeBtn) homeBtn.classList.toggle('hidden', vs.isOnline);
 
     var autoBtn = el('btn-auto');
     autoBtn.classList.toggle('active', !!vs.players[0].autoPlay);
@@ -1194,6 +1196,30 @@
     }
   }
 
+  function returnToHome() {
+    if (appMode === 'online') {
+      exitOnlineToLobby(true);
+      return;
+    }
+    clearAITimer();
+    localTurnDeadline = null;
+    selectedIds = {};
+    hintCache = { list: [], idx: 0, key: '' };
+    urgentBgmActive = false;
+    Sound.stopBgm();
+    if (game.state.phase !== 'idle') {
+      game.state.phase = 'idle';
+      game.state.players[0].autoPlay = false;
+    }
+    el('result-modal').classList.add('hidden');
+    el('match-modal').classList.add('hidden');
+    el('room-modal').classList.add('hidden');
+    el('start-overlay').classList.remove('hidden');
+    syncProfileUI();
+    refreshReconnectBanner();
+    renderAll(false);
+  }
+
   function exitOnlineToLobby(sendLeave) {
     if (sendLeave && net.isRoomOpen()) {
       net.sendRoom({ type: 'leave' });
@@ -1210,6 +1236,7 @@
     el('match-modal').classList.add('hidden');
     el('result-modal').classList.add('hidden');
     el('start-overlay').classList.remove('hidden');
+    syncProfileUI();
     refreshReconnectBanner();
     renderAll(false);
   }
@@ -1363,7 +1390,23 @@
   }
 
   function bindEvents() {
+    el('profile-name-input').addEventListener('input', function () {
+      var raw = el('profile-name-input').value.trim();
+      if (raw) {
+        profile.name = Net.sanitizeName(raw, profile.name);
+        Net.saveProfile(profile);
+        applyLocalProfile();
+      }
+    });
+    el('profile-name-input').addEventListener('blur', saveProfileFromInputs);
     el('profile-name-input').addEventListener('change', saveProfileFromInputs);
+    el('profile-name-input').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        saveProfileFromInputs();
+        el('profile-name-input').blur();
+      }
+    });
     document.querySelectorAll('.avatar-option').forEach(function (btn) {
       btn.addEventListener('click', function () {
         profile.avatar = btn.dataset.avatar;
@@ -1437,6 +1480,8 @@
       }
       startLocalRound(false);
     });
+    el('btn-home').addEventListener('click', returnToHome);
+    el('btn-result-home').addEventListener('click', returnToHome);
     el('btn-restart').addEventListener('click', function () {
       startLocalRound(false);
     });
