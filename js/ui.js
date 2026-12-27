@@ -431,6 +431,10 @@
 
   function renderHUD(vs) {
     var friend = isFriendMode(vs);
+    // Hide HUD bar cleanly on home screen so stale底牌/底分 never linger on top of start screen
+    var hudBar = document.querySelector('.hud-bar');
+    if (hudBar) hudBar.classList.toggle('hidden', vs.phase === 'idle');
+
     el('hud-beans').textContent = formatScore(vs.players[0].beans, friend);
     el('hud-record').textContent = vs.stats.wins + '胜 ' + vs.stats.losses + '负';
     el('hud-base').textContent = String(vs.baseScore);
@@ -1417,8 +1421,19 @@
     Sound.stopBgm();
     if (game.state.phase !== 'idle') {
       game.state.phase = 'idle';
-      game.state.players[0].autoPlay = false;
+      game.state.bottomRevealed = false;
+      game.state.bottomCards = [];
+      game.state.baseScore = 1;
+      game.state.multiplier = 1;
+      for (var i = 0; i < 3; i++) {
+        game.state.players[i].autoPlay = false;
+        game.state.players[i].lastAction = null;
+        game.state.players[i].role = null;
+        game.state.players[i].hand = [];
+      }
     }
+    lastBottomKey = '';
+    lastBottomWasRevealed = false;
     el('result-modal').classList.add('hidden');
     el('match-modal').classList.add('hidden');
     el('room-modal').classList.add('hidden');

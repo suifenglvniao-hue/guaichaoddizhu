@@ -1268,7 +1268,7 @@ html, body {
 .start-overlay {
   position: fixed;
   inset: 0;
-  z-index: 60;
+  z-index: 75;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2710,8 +2710,10 @@ html, body {
   overflow: hidden;
 }
 
+/* Auto-rotated portrait phone layout: ultra-compact horizontal player cards high up,
+   zero overlap even with a full 20-card landlord hand, and player avatar visible at bottom-left! */
 .table-root.rotated-landscape .seat-left {
-  top: 22%;
+  top: 52px;
   left: 10px;
   flex-direction: row;
   align-items: center;
@@ -2719,7 +2721,7 @@ html, body {
 }
 
 .table-root.rotated-landscape .seat-right {
-  top: 22%;
+  top: 52px;
   right: 10px;
   flex-direction: row-reverse;
   align-items: center;
@@ -2727,19 +2729,38 @@ html, body {
 }
 
 .table-root.rotated-landscape .player-card {
-  width: 72px;
-  padding: 5px 4px;
-  border-radius: 12px;
+  width: auto;
+  min-width: 118px;
+  flex-direction: row;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 10px 5px 6px;
+  border-radius: 999px;
+}
+
+.table-root.rotated-landscape .player-info {
+  margin-top: 0;
+  text-align: left;
+  width: auto;
+  min-width: 0;
 }
 
 .table-root.rotated-landscape .avatar-wrap {
-  width: 40px;
-  height: 40px;
-  border-width: 2.5px;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-width: 2px;
+}
+
+.table-root.rotated-landscape .role-badge {
+  top: -8px;
+  font-size: 9px;
+  padding: 1px 6px;
 }
 
 .table-root.rotated-landscape .player-name {
   font-size: 11px;
+  max-width: 62px;
 }
 
 .table-root.rotated-landscape .player-beans {
@@ -2747,34 +2768,41 @@ html, body {
 }
 
 .table-root.rotated-landscape .card-count-badge {
-  font-size: 10px;
-  padding: 1px 6px;
-  margin-top: 3px;
+  font-size: 11px;
+  padding: 2px 7px;
+  margin-top: 0;
+  margin-left: 2px;
 }
 
 .table-root.rotated-landscape .turn-timer {
   font-size: 11px;
-  min-width: 30px;
+  min-width: 28px;
   padding: 1px 6px;
-  margin-top: 3px;
+  margin-top: 0;
+}
+
+.table-root.rotated-landscape .offline-badge {
+  margin-top: 0;
+  font-size: 9.5px;
+  padding: 1px 6px;
 }
 
 .table-root.rotated-landscape .play-zone {
-  min-width: 72px;
-  min-height: 60px;
+  min-width: 64px;
+  min-height: 56px;
 }
 
 .table-root.rotated-landscape .action-bubble {
-  font-size: 13px;
-  padding: 4px 12px;
+  font-size: 12px;
+  padding: 4px 10px;
 }
 
 .table-root.rotated-landscape .player-play-zone {
-  bottom: 6px;
+  bottom: 12px;
 }
 
 .table-root.rotated-landscape .action-bar-wrap {
-  min-height: 36px;
+  min-height: 34px;
   padding: 0;
 }
 
@@ -2805,25 +2833,66 @@ html, body {
 
 .table-root.rotated-landscape .bottom-row {
   display: flex;
-  justify-content: center;
+  align-items: flex-end;
+  justify-content: flex-start;
+  gap: 8px;
   width: 100%;
   min-width: 0;
 }
 
-.table-root.rotated-landscape .self-card,
+/* Keep the player's OWN avatar & role visible cleanly at bottom-left on mobile landscape! */
+.table-root.rotated-landscape .self-card {
+  display: flex;
+  flex-shrink: 0;
+  width: auto;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 5px 6px 4px;
+  border-radius: 14px;
+}
+
+.table-root.rotated-landscape .self-card .player-info {
+  text-align: center;
+}
+
+.table-root.rotated-landscape .self-card .player-name {
+  max-width: 56px;
+  font-size: 10px;
+}
+
+.table-root.rotated-landscape .self-card .player-beans {
+  display: none;
+}
+
+.table-root.rotated-landscape .self-card .card-count-badge {
+  font-size: 10px;
+  padding: 1px 6px;
+  margin-left: 0;
+}
+
 .table-root.rotated-landscape .self-spacer {
   display: none;
 }
 
 .table-root.rotated-landscape .hand-container {
-  width: 100%;
+  flex: 1;
+  width: auto;
   max-width: 100%;
   min-width: 0;
-  height: 102px;
-  padding: 0 28px 2px;
+  height: 98px;
+  padding: 0 8px 2px;
   flex-direction: row;
   align-items: flex-end;
   justify-content: center;
+}
+
+.table-root.rotated-landscape .start-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 75;
+  padding: 10px;
 }
 
 .table-root.rotated-landscape .hand-container .card.selected,

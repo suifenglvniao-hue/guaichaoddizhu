@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>欢乐牌馆 · 单机斗地主</title>
-  <link rel="stylesheet" href="style.css?v=20261227j">
+  <link rel="stylesheet" href="style.css?v=20261227k">
 </head>
 <body>
   <div id="app" class="table-root">
@@ -155,65 +155,6 @@
         </div>
       </section>
 
-      <!-- Idle Title & Profile Overlay -->
-      <div id="start-overlay" class="start-overlay">
-        <div class="start-card">
-          <div class="start-emblem" aria-hidden="true">♠ ♥ ♣ ♦</div>
-          <h1 class="start-title">欢乐斗地主</h1>
-          <p class="start-subtitle">单机练习 · 在线匹配（25+5秒 · 掉线共60秒）</p>
-
-          <!-- Reconnect banner if active room found -->
-          <div id="reconnect-banner" class="reconnect-banner hidden">
-            <span id="reconnect-text">检测到进行中的联机对局</span>
-            <button id="btn-reconnect" class="game-btn btn-gold btn-sm" type="button">重连</button>
-          </div>
-
-          <!-- Profile customization: nickname + avatar picker -->
-          <div class="profile-panel">
-            <label class="profile-name-row" for="profile-name-input">
-              <span>昵称</span>
-              <input id="profile-name-input" class="profile-input" type="text" maxlength="10" placeholder="输入昵称（最多10字）" autocomplete="off">
-            </label>
-            <div class="avatar-picker" role="radiogroup" aria-label="选择角色头像">
-              <button class="avatar-option selected" type="button" data-avatar="boy" role="radio" aria-checked="true">
-                <img src="assets/avatar-farmer-boy.jpg" alt="阿明">
-                <span>阿明 · 男声</span>
-              </button>
-              <button class="avatar-option" type="button" data-avatar="girl" role="radio" aria-checked="false">
-                <img src="assets/avatar-farmer-girl.jpg" alt="阿花">
-                <span>阿花 · 女声</span>
-              </button>
-              <button class="avatar-option" type="button" data-avatar="landlord" role="radio" aria-checked="false">
-                <img src="assets/avatar-landlord.jpg" alt="王掌柜">
-                <span>王掌柜 · 男声</span>
-              </button>
-            </div>
-          </div>
-
-          <div id="audio-loader" class="audio-loader">
-            <span id="audio-loader-text">正在加载 0%</span>
-            <div class="audio-loader-track">
-              <div id="audio-loader-bar" class="audio-loader-bar" style="width: 0%"></div>
-            </div>
-          </div>
-
-          <div class="start-actions">
-            <button id="btn-match" class="game-btn btn-primary btn-lg" type="button">
-              在线匹配
-            </button>
-            <div class="start-sub-actions">
-              <button id="btn-create-room" class="game-btn btn-blue btn-md" type="button">好友开房</button>
-              <button id="btn-join-room-open" class="game-btn btn-gold btn-md" type="button">输入房号</button>
-              <button id="btn-start" class="game-btn btn-outline-dark btn-md" type="button">单机练习</button>
-            </div>
-          </div>
-          <p class="start-tip">
-            <span class="tip-desktop">支持鼠标拖拽选牌 · 快捷键 H 提示 / P 不出 / 空格 出牌</span>
-            <span class="tip-mobile">点击或左右滑动即可连选扑克牌</span>
-          </p>
-        </div>
-      </div>
-
       <!-- Bottom Human Player Area (Seat 0) -->
       <section id="seat-0" class="seat seat-bottom" aria-label="我的操作区">
         <!-- Floating Action Buttons Bar -->
@@ -258,6 +199,65 @@
         </div>
       </section>
     </main>
+
+    <!-- Idle Title & Profile Overlay (top-level sibling so it covers header & arena cleanly) -->
+    <div id="start-overlay" class="start-overlay">
+      <div class="start-card">
+        <div class="start-emblem" aria-hidden="true">♠ ♥ ♣ ♦</div>
+        <h1 class="start-title">欢乐斗地主</h1>
+        <p class="start-subtitle">单机练习 · 在线匹配（25+5秒 · 掉线共60秒）</p>
+
+        <!-- Reconnect banner if active room found -->
+        <div id="reconnect-banner" class="reconnect-banner hidden">
+          <span id="reconnect-text">检测到进行中的联机对局</span>
+          <button id="btn-reconnect" class="game-btn btn-gold btn-sm" type="button">重连</button>
+        </div>
+
+        <!-- Profile customization: nickname + avatar picker -->
+        <div class="profile-panel">
+          <label class="profile-name-row" for="profile-name-input">
+            <span>昵称</span>
+            <input id="profile-name-input" class="profile-input" type="text" maxlength="10" placeholder="输入昵称（最多10字）" autocomplete="off">
+          </label>
+          <div class="avatar-picker" role="radiogroup" aria-label="选择角色头像">
+            <button class="avatar-option selected" type="button" data-avatar="boy" role="radio" aria-checked="true">
+              <img src="assets/avatar-farmer-boy.jpg" alt="阿明">
+              <span>阿明 · 男声</span>
+            </button>
+            <button class="avatar-option" type="button" data-avatar="girl" role="radio" aria-checked="false">
+              <img src="assets/avatar-farmer-girl.jpg" alt="阿花">
+              <span>阿花 · 女声</span>
+            </button>
+            <button class="avatar-option" type="button" data-avatar="landlord" role="radio" aria-checked="false">
+              <img src="assets/avatar-landlord.jpg" alt="王掌柜">
+              <span>王掌柜 · 男声</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="audio-loader" class="audio-loader">
+          <span id="audio-loader-text">正在加载 0%</span>
+          <div class="audio-loader-track">
+            <div id="audio-loader-bar" class="audio-loader-bar" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="start-actions">
+          <button id="btn-match" class="game-btn btn-primary btn-lg" type="button">
+            在线匹配
+          </button>
+          <div class="start-sub-actions">
+            <button id="btn-create-room" class="game-btn btn-blue btn-md" type="button">好友开房</button>
+            <button id="btn-join-room-open" class="game-btn btn-gold btn-md" type="button">输入房号</button>
+            <button id="btn-start" class="game-btn btn-outline-dark btn-md" type="button">单机练习</button>
+          </div>
+        </div>
+        <p class="start-tip">
+          <span class="tip-desktop">支持鼠标拖拽选牌 · 快捷键 H 提示 / P 不出 / 空格 出牌</span>
+          <span class="tip-mobile">点击或左右滑动即可连选扑克牌</span>
+        </p>
+      </div>
+    </div>
 
     <!-- Toast Message -->
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
@@ -358,12 +358,12 @@
   </div>
 
   <!-- Classic scripts for direct file:// & GitHub Pages compatibility -->
-  <script src="js/cards.js?v=20261227j"></script>
-  <script src="js/rules.js?v=20261227j"></script>
-  <script src="js/ai.js?v=20261227j"></script>
-  <script src="js/sound.js?v=20261227j"></script>
-  <script src="js/game.js?v=20261227j"></script>
-  <script src="js/net.js?v=20261227j"></script>
-  <script src="js/ui.js?v=20261227j"></script>
+  <script src="js/cards.js?v=20261227k"></script>
+  <script src="js/rules.js?v=20261227k"></script>
+  <script src="js/ai.js?v=20261227k"></script>
+  <script src="js/sound.js?v=20261227k"></script>
+  <script src="js/game.js?v=20261227k"></script>
+  <script src="js/net.js?v=20261227k"></script>
+  <script src="js/ui.js?v=20261227k"></script>
 </body>
 </html>
