@@ -53,6 +53,9 @@
   var audioUnlocked = false;
   var resultSfxPlaying = null;
   var resultBufferSource = null;
+  var activeVoiceSource = null;
+  var activeVoiceAudio = null;
+  var voiceDelayTimer = null;
 
   try {
     muted = localStorage.getItem('ddz_muted') === '1';
@@ -262,15 +265,17 @@
       });
   }
 
-  function playBuffer(url, volume, isResult) {
+  function playBuffer(url, volume, isResult, opts) {
     var ac = getAudioContext(false);
     if (!ac) return false;
     var buf = getOrDecodeBuffer(url, ac);
     if (!buf) return false;
+    var o = opts || {};
     try {
       var src = ac.createBufferSource();
       var gain = ac.createGain();
       src.buffer = buf;
+      if (typeof o.rate === 'number') src.playbackRate.value = o.rate;
       gain.gain.value = typeof volume === 'number' ? volume : 1;
       src.connect(gain);
       gain.connect(ac.destination);
@@ -280,10 +285,36 @@
           if (resultBufferSource === src) resultBufferSource = null;
         };
       }
+      if (o.isVoice) {
+        activeVoiceSource = src;
+        src.onended = function () {
+          if (activeVoiceSource === src) activeVoiceSource = null;
+        };
+      }
       src.start(0);
       return true;
     } catch (e) {
       return false;
+    }
+  }
+
+  function stopActiveVoice() {
+    if (voiceDelayTimer) {
+      clearTimeout(voiceDelayTimer);
+      voiceDelayTimer = null;
+    }
+    if (activeVoiceSource) {
+      try {
+        activeVoiceSource.stop();
+      } catch (e) {}
+      activeVoiceSource = null;
+    }
+    if (activeVoiceAudio) {
+      try {
+        activeVoiceAudio.pause();
+        activeVoiceAudio.currentTime = 0;
+      } catch (e) {}
+      activeVoiceAudio = null;
     }
   }
 
@@ -397,15 +428,17 @@
 
     var startOldVol = oldAudio ? oldAudio.volume : 0;
     var step = 0;
-    var steps = 12;
+    var steps = 18;
     fadeTimer = setInterval(function () {
       step++;
       var t = step / steps;
+      // Smooth ease-in-out curve for natural music transitions
+      var ease = t * t * (3 - 2 * t);
       if (oldAudio && oldAudio !== newAudio) {
-        oldAudio.volume = Math.max(0, startOldVol * (1 - t));
+        oldAudio.volume = Math.max(0, startOldVol * (1 - ease));
       }
       if (currentBgmKey === nextKey && !bgmMuted) {
-        newAudio.volume = Math.min(BGM_VOLUME, BGM_VOLUME * t);
+        newAudio.volume = Math.min(BGM_VOLUME, BGM_VOLUME * ease);
       }
       if (step >= steps) {
         clearFade();
@@ -416,7 +449,7 @@
           } catch (e) {}
         }
       }
-    }, 35);
+    }, 36);
   }
 
   function playTone(freq, duration, type, volume, startOffset, endFreq) {
@@ -453,12 +486,13 @@
     }
   }
 
-  function playSfx(name, vol, fallbackFn) {
+  function playSfx(name, vol, fallbackFn, rateJitter) {
     if (muted) return;
     var url = SFX_FILES[name];
     if (!url) return;
     var v = typeof vol === 'number' ? vol : SFX_VOLUME;
-    if (playBuffer(url, v, false)) return;
+    var rate = rateJitter ? 1 + (Math.random() - 0.5) * rateJitter : 1;
+    if (playBuffer(url, v, false, { rate: rate })) return;
     playHtmlAudio(url, v, fallbackFn, false);
   }
 
@@ -468,17 +502,28 @@
     SEAT_VOICES[seat] = gender === 'woman' ? 'woman' : 'man';
   }
 
-  function playVoice(seat, clipName) {
+  function playVoice(seat, clipName, delayMs) {
     if (muted || !clipName) return;
+    stopActiveVoice();
     var gender = SEAT_VOICES[seat] || 'man';
     var url = 'assets/audio/voice/' + gender + '/' + clipName + '.wav';
-    if (playBuffer(url, VOICE_VOLUME, false)) return;
-    playHtmlAudio(url, VOICE_VOLUME, null, false);
+    function fire() {
+      voiceDelayTimer = null;
+      if (muted) return;
+      if (playBuffer(url, VOICE_VOLUME, false, { isVoice: true })) return;
+      playHtmlAudio(url, VOICE_VOLUME, null, false);
+      activeVoiceAudio = htmlAudioPool[url] || null;
+    }
+    if (delayMs && delayMs > 0) {
+      voiceDelayTimer = setTimeout(fire, delayMs);
+    } else {
+      fire();
+    }
   }
 
-  function playRandomVoice(seat, list) {
+  function playRandomVoice(seat, list, delayMs) {
     if (!list || list.length === 0) return;
-    playVoice(seat, list[Math.floor(Math.random() * list.length)]);
+    playVoice(seat, list[Math.floor(Math.random() * list.length)], delayMs);
   }
 
   function singleVoiceIndex(rank) {
@@ -593,16 +638,16 @@
       playSfx('deal', 0.65);
     },
     select: function () {
-      playSfx('select', 0.62);
+      playSfx('select', 0.58, null, 0.12);
     },
     deselect: function () {
-      playSfx('select', 0.42);
+      playSfx('select', 0.36, null, 0.1);
     },
     click: function () {
-      playSfx('click', 0.5);
+      playSfx('click', 0.48, null, 0.08);
     },
     playCard: function () {
-      playSfx('play', 0.62);
+      playSfx('play', 0.62, null, 0.08);
     },
     setSeatVoice: setSeatVoice,
     tick: function () {
@@ -610,80 +655,81 @@
     },
     playComboVoice: function (seat, hand, isFollow) {
       if (!hand) return;
-      playSfx('play', 0.58);
       if (hand.type === 'bomb') {
-        playVoice(seat, 'zhadan');
-        playSfx('bomb', 0.85);
+        playVoice(seat, 'zhadan', 0);
+        setTimeout(function () { playSfx('bomb', 0.72); }, 90);
         return;
       }
       if (hand.type === 'rocket') {
-        playVoice(seat, 'wangzha');
-        playSfx('rocket', 0.85);
+        playVoice(seat, 'wangzha', 0);
+        setTimeout(function () { playSfx('rocket', 0.72); }, 110);
         return;
       }
+      // Subtle slap first, voice follows naturally 60ms later so they don't blur together
+      playSfx('play', 0.56, null, 0.1);
       if (isFollow && Math.random() < 0.42) {
-        playRandomVoice(seat, ['yapai1', 'yapai2', 'yapai3']);
+        playRandomVoice(seat, ['yapai1', 'yapai2', 'yapai3'], 60);
         if (
           hand.type === 'airplane' ||
           hand.type === 'airplane_single' ||
           hand.type === 'airplane_pair'
         ) {
-          playSfx('plane', 0.55);
+          setTimeout(function () { playSfx('plane', 0.48); }, 120);
         }
         return;
       }
       switch (hand.type) {
         case 'single':
-          playVoice(seat, String(singleVoiceIndex(hand.mainRank)));
+          playVoice(seat, String(singleVoiceIndex(hand.mainRank)), 60);
           break;
         case 'pair':
-          playVoice(seat, 'dui' + rankVoiceIndex(hand.mainRank));
+          playVoice(seat, 'dui' + rankVoiceIndex(hand.mainRank), 60);
           break;
         case 'triple':
-          playVoice(seat, 'sange' + rankVoiceIndex(hand.mainRank));
+          playVoice(seat, 'sange' + rankVoiceIndex(hand.mainRank), 60);
           break;
         case 'triple_one':
-          playVoice(seat, 'sandaiyi');
+          playVoice(seat, 'sandaiyi', 60);
           break;
         case 'triple_pair':
-          playVoice(seat, 'sandaiyidui');
+          playVoice(seat, 'sandaiyidui', 60);
           break;
         case 'straight':
-          playVoice(seat, 'shunzi');
+          playVoice(seat, 'shunzi', 60);
           break;
         case 'double_straight':
-          playVoice(seat, 'liandui');
+          playVoice(seat, 'liandui', 60);
           break;
         case 'airplane':
         case 'airplane_single':
         case 'airplane_pair':
-          playVoice(seat, 'feiji');
-          playSfx('plane', 0.55);
+          playVoice(seat, 'feiji', 40);
+          setTimeout(function () { playSfx('plane', 0.48); }, 120);
           break;
         case 'four_two_single':
-          playVoice(seat, 'sidaier');
+          playVoice(seat, 'sidaier', 60);
           break;
         case 'four_two_pair':
-          playVoice(seat, 'sidailiangdui');
+          playVoice(seat, 'sidailiangdui', 60);
           break;
       }
     },
     pass: function (seat) {
-      playRandomVoice(seat, ['buyao1', 'buyao2', 'buyao3', 'buyao4']);
+      playRandomVoice(seat, ['buyao1', 'buyao2', 'buyao3', 'buyao4'], 0);
     },
     bid: function (seat, score, hadExistingBid) {
       if (score <= 0) {
-        playVoice(seat, hadExistingBid ? 'buqiang' : 'bujiao');
+        playVoice(seat, hadExistingBid ? 'buqiang' : 'bujiao', 0);
         return;
       }
       var map = { 1: 'jiaodizhu', 2: 'qiangdizhu1', 3: 'qiangdizhu2' };
-      playVoice(seat, map[score] || 'jiaodizhu');
+      playVoice(seat, map[score] || 'jiaodizhu', 0);
     },
     landlord: function () {
-      playSfx('double', 0.65);
+      playSfx('double', 0.62);
     },
     alert: function (seat, remaining) {
-      playVoice(seat, remaining <= 1 ? 'baojing1' : 'baojing2');
+      playVoice(seat, remaining <= 1 ? 'baojing1' : 'baojing2', 0);
     },
     win: function () {
       playResultClip('win', playWinFallback);

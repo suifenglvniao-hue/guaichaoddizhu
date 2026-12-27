@@ -1860,6 +1860,49 @@ html, body {
   margin-bottom: 16px;
 }
 
+.rounds-picker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.rounds-label {
+  font-size: 13px;
+  font-weight: 800;
+  color: #6b4c24;
+}
+
+.round-opt {
+  border: 2px solid #dfbe82;
+  background: #fffdf6;
+  color: #6b4c24;
+  border-radius: 999px;
+  padding: 4px 16px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.round-opt.selected {
+  background: linear-gradient(180deg, #ffab36, #f56f00);
+  border-color: #fff2b8;
+  color: #fff;
+  box-shadow: 0 3px 0 #b84f00;
+}
+
+.rounds-readonly {
+  font-size: 13px;
+  font-weight: 800;
+  color: #8c4600;
+  background: #fff1cc;
+  padding: 3px 12px;
+  border-radius: 999px;
+}
+
 .room-seat-row {
   display: flex;
   align-items: center;

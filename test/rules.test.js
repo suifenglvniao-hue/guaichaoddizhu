@@ -226,4 +226,22 @@ test('simulate 200 full AI-vs-AI-vs-AI games without rule errors', function () {
   );
 });
 
+test('sortPlayedCards orders big cards left-to-right', function () {
+  var st = h([3, 4, 5, 6, 7]);
+  var stSorted = Cards.sortPlayedCards(st, Rules.analyzeHand(st));
+  assert.deepStrictEqual(stSorted.map(function (card) { return card.rank; }), [7, 6, 5, 4, 3]);
+
+  var ds = h([3, 3, 4, 4, 5, 5]);
+  var dsSorted = Cards.sortPlayedCards(ds, Rules.analyzeHand(ds));
+  assert.deepStrictEqual(dsSorted.map(function (card) { return card.rank; }), [5, 5, 4, 4, 3, 3]);
+
+  var t1 = h([4, 7, 7, 7]);
+  var t1Sorted = Cards.sortPlayedCards(t1, Rules.analyzeHand(t1));
+  assert.deepStrictEqual(t1Sorted.map(function (card) { return card.rank; }), [7, 7, 7, 4]);
+
+  var ap = h([3, 3, 3, 4, 4, 4, 5, 9]);
+  var apSorted = Cards.sortPlayedCards(ap, Rules.analyzeHand(ap));
+  assert.deepStrictEqual(apSorted.map(function (card) { return card.rank; }), [4, 4, 4, 3, 3, 3, 9, 5]);
+});
+
 console.log('\nAll Dou Dizhu tests passed!');

@@ -41,6 +41,9 @@
   var lastBottomWasRevealed = false;
   var roundNormalBgm = 'normal';
   var bgmRoundIndex = 0;
+  var bgmMood = 'intro'; // intro | normal | upbeat | urgent
+  var rallyStreak = 0;
+  var totalPlaysInRound = 0;
   var urgentBgmActive = false;
   var dragState = { active: false, visited: {}, mode: 'select' };
 
@@ -164,6 +167,7 @@
           isConnected: sp.isConnected,
           role: sp.role,
           beans: sp.beans,
+          winsCount: sp.winsCount || 0,
           bid: sp.bid,
           handCount: sp.handCount,
           hand: scr === 0 ? onlineState.myHand || [] : [],
@@ -197,6 +201,9 @@
         mode: onlineState.mode,
         hostSeat: onlineState.hostSeat,
         mySeat: mySeat,
+        roundNumber: onlineState.roundNumber || 0,
+        totalRounds: onlineState.totalRounds || 3,
+        seriesComplete: !!onlineState.seriesComplete,
         players: players,
         bottomCards: onlineState.bottomCards || [],
         bottomRevealed: onlineState.bottomRevealed,
@@ -416,6 +423,16 @@
     el('hud-record').textContent = vs.stats.wins + '胜 ' + vs.stats.losses + '负';
     el('hud-base').textContent = String(vs.baseScore);
     el('hud-mult').textContent = '×' + vs.multiplier;
+
+    var roundEl = el('hud-round');
+    if (roundEl) {
+      if (vs.isOnline && vs.roundNumber > 0) {
+        roundEl.classList.remove('hidden');
+        roundEl.textContent = '第 ' + vs.roundNumber + '/' + (vs.totalRounds || 3) + ' 局';
+      } else {
+        roundEl.classList.add('hidden');
+      }
+    }
 
     var roomPill = el('hud-room');
     if (vs.isOnline && vs.roomId) {
@@ -847,6 +864,17 @@
         list.appendChild(row);
       }
       el('btn-room-start').classList.toggle('hidden', vs.mySeat !== vs.hostSeat);
+      var isHost = vs.mySeat === vs.hostSeat;
+      var curRounds = vs.totalRounds || 3;
+      document.querySelectorAll('.round-opt').forEach(function (btn) {
+        btn.classList.toggle('hidden', !isHost);
+        btn.classList.toggle('selected', Number(btn.dataset.rounds) === curRounds);
+      });
+      var ro = el('room-rounds-readonly');
+      if (ro) {
+        ro.classList.toggle('hidden', isHost);
+        ro.textContent = '本场共 ' + curRounds + ' 局';
+      }
     } else {
       modal.classList.add('hidden');
     }
@@ -903,34 +931,75 @@
     tags.appendChild(roleTag);
 
     var friend = isFriendMode(vs);
-    summary.textContent = friend
-      ? '底分 ' + result.baseScore + '  ×  倍数 ' + result.multiplier + '（好友房累计积分）'
-      : '底分 ' + result.baseScore + '  ×  倍数 ' + result.multiplier + '  ×  基础 ' + Game.UNIT_BEANS + ' 豆';
+    var isSeriesEnd = vs.isOnline && !!result.seriesComplete;
+    if (isSeriesEnd) {
+      var sortedStandings = vs.players.slice().sort(function (a, b) {
+        return b.beans - a.beans;
+      });
+      var champion = sortedStandings[0];
+      var iAmChamp = champion && champion.serverSeat === vs.mySeat;
+      banner.textContent = iAmChamp ? '总冠军' : '本轮结束';
+      banner.className = 'result-banner ' + (iAmChamp ? 'win' : 'lose');
+      title.textContent = '终局总榜（' + (result.totalRounds || 3) + ' 局完毕）';
+      summary.textContent = friend
+        ? '冠军：' + champion.name + '（总分 ' + (champion.beans > 0 ? '+' : '') + champion.beans + '分）'
+        : '冠军：' + champion.name + '（' + formatBeans(champion.beans) + ' 豆）';
 
-    rows.innerHTML = '';
-    for (var i = 0; i < 3; i++) {
-      var p = vs.players[i];
-      var d = result.screenDeltas[i];
-      var row = document.createElement('div');
-      row.className = 'result-row' + (i === 0 ? ' me' : '');
-      var nm = document.createElement('span');
-      nm.textContent = p.name + '（' + (p.role === 'landlord' ? '地主' : '农民') + '）';
-      var dl = document.createElement('span');
-      dl.className = 'result-delta ' + (d >= 0 ? 'pos' : 'neg');
-      dl.textContent = (d >= 0 ? '+' : '') + formatBeans(d) + (friend ? '分' : '');
-      var bal = document.createElement('span');
-      bal.textContent = friend
-        ? '总分 ' + (p.beans > 0 ? '+' : '') + p.beans + '分'
-        : formatBeans(p.beans) + '豆';
-      row.appendChild(nm);
-      row.appendChild(dl);
-      row.appendChild(bal);
-      rows.appendChild(row);
+      rows.innerHTML = '';
+      var medals = ['🥇 ', '🥈 ', '🥉 '];
+      for (var si = 0; si < sortedStandings.length; si++) {
+        var sp = sortedStandings[si];
+        var sRow = document.createElement('div');
+        sRow.className = 'result-row' + (sp.serverSeat === vs.mySeat ? ' me' : '');
+        var sNm = document.createElement('span');
+        sNm.textContent = (medals[si] || '') + sp.name + '（胜' + (sp.winsCount || 0) + '局）';
+        var sDl = document.createElement('span');
+        sDl.className = 'result-delta ' + (sp.beans >= 0 ? 'pos' : 'neg');
+        sDl.textContent = friend
+          ? (sp.beans > 0 ? '+' : '') + sp.beans + '分'
+          : formatBeans(sp.beans) + '豆';
+        var sTag = document.createElement('span');
+        sTag.textContent = si === 0 ? '冠军' : si === 1 ? '亚军' : '季军';
+        sRow.appendChild(sNm);
+        sRow.appendChild(sDl);
+        sRow.appendChild(sTag);
+        rows.appendChild(sRow);
+      }
+    } else {
+      banner.textContent = result.humanWon ? '大获全胜' : '再接再厉';
+      banner.className = 'result-banner ' + (result.humanWon ? 'win' : 'lose');
+      title.textContent = vs.isOnline
+        ? '第 ' + (result.roundNumber || 1) + '/' + (result.totalRounds || 3) + ' 局 · ' + (result.winnerRole === 'landlord' ? '地主胜' : '农民胜')
+        : result.winnerRole === 'landlord' ? '地主获胜！' : '农民获胜！';
+
+      summary.textContent = friend
+        ? '底分 ' + result.baseScore + '  ×  倍数 ' + result.multiplier + '（好友房累计积分）'
+        : '底分 ' + result.baseScore + '  ×  倍数 ' + result.multiplier + '  ×  基础 ' + Game.UNIT_BEANS + ' 豆';
+
+      rows.innerHTML = '';
+      for (var i = 0; i < 3; i++) {
+        var p = vs.players[i];
+        var d = result.screenDeltas[i];
+        var row = document.createElement('div');
+        row.className = 'result-row' + (i === 0 ? ' me' : '');
+        var nm = document.createElement('span');
+        nm.textContent = p.name + '（' + (p.role === 'landlord' ? '地主' : '农民') + '）';
+        var dl = document.createElement('span');
+        dl.className = 'result-delta ' + (d >= 0 ? 'pos' : 'neg');
+        dl.textContent = (d >= 0 ? '+' : '') + formatBeans(d) + (friend ? '分' : '');
+        var bal = document.createElement('span');
+        bal.textContent = friend
+          ? '总分 ' + (p.beans > 0 ? '+' : '') + p.beans + '分'
+          : formatBeans(p.beans) + '豆';
+        row.appendChild(nm);
+        row.appendChild(dl);
+        row.appendChild(bal);
+        rows.appendChild(row);
+      }
     }
 
     reliefBtn.classList.toggle('hidden', vs.isOnline || vs.players[0].beans >= 1000);
-    nextBtn.disabled = false;
-    nextBtn.textContent = vs.isOnline && vs.players[0].rematchReady ? '等待其他玩家…' : '再来一局';
+    updateOnlineContinueButton(vs);
     modal.classList.remove('hidden');
 
     if (result.humanWon) {
@@ -938,6 +1007,47 @@
       launchConfetti();
     } else {
       Sound.lose();
+    }
+  }
+
+  function updateOnlineContinueButton(vs) {
+    var nextBtn = el('btn-next-round');
+    if (!nextBtn) return;
+    if (!vs.isOnline) {
+      nextBtn.disabled = false;
+      nextBtn.textContent = '再来一局';
+      return;
+    }
+    var humans = vs.players.filter(function (p) { return !p.isAI && p.isConnected; });
+    var readyCount = humans.filter(function (p) { return p.rematchReady; }).length;
+    var myReady = vs.players[0].rematchReady;
+    var isSeriesEnd = !!(vs.result && vs.result.seriesComplete);
+    if (myReady) {
+      nextBtn.disabled = true;
+      nextBtn.textContent = '已准备 (' + readyCount + '/' + humans.length + ')';
+    } else {
+      nextBtn.disabled = false;
+      nextBtn.textContent = isSeriesEnd ? '再来一轮' : '继续下一局';
+    }
+  }
+
+  function evaluateDynamicBgm(isBombOrRocket, minRemaining, multiplier) {
+    var nextMood = bgmMood;
+    if (
+      isBombOrRocket ||
+      multiplier >= 4 ||
+      minRemaining <= 4 ||
+      rallyStreak >= 9
+    ) {
+      nextMood = 'urgent';
+    } else if (bgmMood === 'normal' && (rallyStreak >= 5 || totalPlaysInRound >= 10)) {
+      nextMood = 'upbeat';
+    }
+    var rank = { intro: 0, normal: 1, upbeat: 2, urgent: 3 };
+    if ((rank[nextMood] || 0) > (rank[bgmMood] || 0)) {
+      bgmMood = nextMood;
+      urgentBgmActive = nextMood === 'urgent';
+      Sound.playBgm(nextMood);
     }
   }
 
@@ -969,6 +1079,9 @@
     selectedIds = {};
     hintCache = { list: [], idx: 0, key: '' };
     urgentBgmActive = false;
+    rallyStreak = 0;
+    totalPlaysInRound = 0;
+    bgmMood = 'intro';
     roundNormalBgm = bgmRoundIndex % 2 === 0 ? 'normal' : 'upbeat';
     if (!isRedeal) bgmRoundIndex++;
     el('start-overlay').classList.add('hidden');
@@ -1014,6 +1127,9 @@
     }
     if (res.event === 'landlord_assigned') {
       Sound.landlord();
+      bgmMood = roundNormalBgm;
+      rallyStreak = 0;
+      totalPlaysInRound = 0;
       Sound.playBgm(roundNormalBgm);
       var llSeat = res.data.landlordSeat;
       showToast(game.state.players[llSeat].name + ' 成为地主（' + res.data.baseScore + '分）', 1800);
@@ -1024,7 +1140,7 @@
       aiTimer = setTimeout(function () {
         startLocalTurnTimer();
         scheduleNextTurn();
-      }, 900);
+      }, 1650);
       return;
     }
     renderAll(false);
@@ -1038,21 +1154,25 @@
       return;
     }
     playComboEffect(seat, res.hand, wasFollow);
-    if (!urgentBgmActive && res.event !== 'gameover') {
-      var shouldEscalate =
-        res.hand.type === 'bomb' ||
-        res.hand.type === 'rocket' ||
-        (typeof res.remaining === 'number' && res.remaining <= 3);
-      if (shouldEscalate) {
-        urgentBgmActive = true;
-        Sound.playBgm('urgent');
-      }
+    rallyStreak += 1;
+    totalPlaysInRound += 1;
+    if (res.event !== 'gameover') {
+      var minRemLocal = Math.min(
+        game.state.players[0].hand.length,
+        game.state.players[1].hand.length,
+        game.state.players[2].hand.length
+      );
+      evaluateDynamicBgm(
+        res.hand.type === 'bomb' || res.hand.type === 'rocket',
+        minRemLocal,
+        game.state.multiplier
+      );
     }
     if (res.remaining === 1 || res.remaining === 2) {
       setTimeout(function () {
         Sound.alert(seat, res.remaining);
         showToast(game.state.players[seat].name + ' 只剩 ' + res.remaining + ' 张牌！', 1400);
-      }, 280);
+      }, 520);
     }
     if (seat === 0) {
       selectedIds = {};
@@ -1073,6 +1193,7 @@
     if (!res.ok) return;
     Sound.pass(seat);
     if (res.event === 'new_trick') {
+      rallyStreak = 0;
       clearTrickBubblesForNewTrick(game.state.currentSeat);
     }
     game.state.players[game.state.currentSeat].lastAction = null;
@@ -1092,7 +1213,10 @@
       renderControls(getViewState());
       return;
     }
-    var delay = st.phase === 'bidding' ? 680 : 780;
+    // Human-paced natural thinking delay so bidding & playing never feel rushed
+    var delay = st.phase === 'bidding'
+      ? 1500 + Math.floor(Math.random() * 450)
+      : 1250 + Math.floor(Math.random() * 450);
     aiTimer = setTimeout(function () {
       if (st.phase === 'bidding') {
         var hadBid = st.highestBid > 0;
@@ -1192,6 +1316,9 @@
             selectedIds = {};
             hintCache = { list: [], idx: 0, key: '' };
             urgentBgmActive = false;
+            rallyStreak = 0;
+            totalPlaysInRound = 0;
+            bgmMood = 'intro';
             roundNormalBgm = bgmRoundIndex % 2 === 0 ? 'normal' : 'upbeat';
             bgmRoundIndex++;
             el('result-modal').classList.add('hidden');
@@ -1205,12 +1332,7 @@
               lastResultRoundKey = rKey;
               handleGameOver(getViewState());
             } else {
-              // Update rematch button status
-              var nxtBtn = el('btn-next-round');
-              if (nxtBtn) {
-                var myReady = onlineState.players[onlineState.mySeat].rematchReady;
-                nxtBtn.textContent = myReady ? '等待其他玩家…' : '再来一局';
-              }
+              updateOnlineContinueButton(getViewState());
             }
           }
         } else if (msg.type === 'event') {
@@ -1240,28 +1362,40 @@
       Sound.bid(scr, msg.score, msg.hadExistingBid);
     } else if (msg.event === 'landlord') {
       Sound.landlord();
+      bgmMood = roundNormalBgm;
+      rallyStreak = 0;
+      totalPlaysInRound = 0;
       Sound.playBgm(roundNormalBgm);
       var llName = onlineState.players[msg.landlordSeat].name;
       showToast(llName + ' 成为地主（' + msg.baseScore + '分）', 1800);
     } else if (msg.event === 'play') {
       playComboEffect(scr, msg.hand, msg.wasFollow);
-      if (!urgentBgmActive && msg.remaining > 0) {
-        if (msg.hand.type === 'bomb' || msg.hand.type === 'rocket' || msg.remaining <= 3) {
-          urgentBgmActive = true;
-          Sound.playBgm('urgent');
-        }
+      rallyStreak += 1;
+      totalPlaysInRound += 1;
+      if (msg.remaining > 0) {
+        var minRemOnline = Math.min(
+          onlineState.players[0].handCount,
+          onlineState.players[1].handCount,
+          onlineState.players[2].handCount
+        );
+        evaluateDynamicBgm(
+          msg.hand.type === 'bomb' || msg.hand.type === 'rocket',
+          Math.min(minRemOnline, msg.remaining),
+          onlineState.multiplier
+        );
       }
       if (msg.remaining === 1 || msg.remaining === 2) {
         setTimeout(function () {
           Sound.alert(scr, msg.remaining);
           showToast(onlineState.players[msg.seat].name + ' 只剩 ' + msg.remaining + ' 张牌！', 1400);
-        }, 280);
+        }, 520);
       }
       if (scr === 0) {
         selectedIds = {};
         hintCache = { list: [], idx: 0, key: '' };
       }
     } else if (msg.event === 'pass') {
+      if (msg.newTrick) rallyStreak = 0;
       Sound.pass(scr);
     } else if (msg.event === 'redeal') {
       showToast('无人叫分，重新发牌！');
@@ -1538,6 +1672,11 @@
     el('btn-room-start').addEventListener('click', function () {
       net.sendRoom({ type: 'start_game' });
     });
+    document.querySelectorAll('.round-opt').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        net.sendRoom({ type: 'set_rounds', totalRounds: Number(btn.dataset.rounds) });
+      });
+    });
     el('btn-room-leave').addEventListener('click', function () {
       exitOnlineToLobby(true);
     });
@@ -1555,7 +1694,8 @@
     el('btn-next-round').addEventListener('click', function () {
       if (appMode === 'online') {
         net.sendRoom({ type: 'rematch' });
-        el('btn-next-round').textContent = '等待其他玩家…';
+        el('btn-next-round').disabled = true;
+        el('btn-next-round').textContent = '已准备，等待其他玩家…';
         return;
       }
       startLocalRound(false);

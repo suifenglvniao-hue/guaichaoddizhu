@@ -148,25 +148,19 @@
         }
       }
       body.sort(function (a, b) {
-        if (a.rank !== b.rank) return a.rank - b.rank;
+        if (b.rank !== a.rank) return b.rank - a.rank;
         return suitOrder(b.suit) - suitOrder(a.suit);
       });
       wings.sort(function (a, b) {
         var ca = counts[a.rank] || 0;
         var cb = counts[b.rank] || 0;
         if (cb !== ca) return cb - ca;
-        if (a.rank !== b.rank) return a.rank - b.rank;
+        if (b.rank !== a.rank) return b.rank - a.rank;
         return suitOrder(b.suit) - suitOrder(a.suit);
       });
       return body.concat(wings);
     }
-    if (
-      handInfo.type === 'straight' ||
-      handInfo.type === 'double_straight' ||
-      handInfo.type === 'airplane'
-    ) {
-      return sortCardsAsc(cards);
-    }
+    // Always order played cards left-to-right from highest rank to lowest rank
     return sortCardsDesc(cards);
   }
 
