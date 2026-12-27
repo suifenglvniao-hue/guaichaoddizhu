@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>欢乐牌馆 · 单机斗地主</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app" class="table-root">
+    <!-- Decorative rim, inner felt mat & table centerpiece -->
+    <div class="table-rim" aria-hidden="true">
+      <div class="table-corner tl"></div>
+      <div class="table-corner tr"></div>
+      <div class="table-corner bl"></div>
+      <div class="table-corner br"></div>
+    </div>
+    <div class="table-glow" aria-hidden="true"></div>
+    <div class="table-mat" aria-hidden="true">
+      <div class="table-medallion">
+        <div class="medallion-ring"></div>
+        <div class="medallion-suits">♠ ♥ ♣ ♦</div>
+        <div class="medallion-title">欢乐牌馆</div>
+      </div>
+    </div>
+
+    <!-- Top HUD Bar -->
+    <header class="hud-bar">
+      <div class="hud-left">
+        <div class="stat-pill" title="当前欢乐豆">
+          <svg class="pill-icon-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" fill="#ffcf44" stroke="#fff3be" stroke-width="2"/>
+            <circle cx="12" cy="12" r="6.5" fill="#f39c12"/>
+            <path d="M9.5 12c0-2 1.1-3.3 2.5-3.3 1.4 0 2.5 1.3 2.5 3.3s-1.1 3.3-2.5 3.3C10.6 15.3 9.5 14 9.5 12z" fill="#ffe794"/>
+          </svg>
+          <span id="hud-beans">10,000</span>
+        </div>
+        <div class="stat-pill compact" title="胜负与胜率">
+          <span id="hud-record">0胜 0负</span>
+        </div>
+        <div id="hud-room" class="stat-pill room-pill hidden" title="当前联机房间">
+          <span id="hud-room-text">房号 ----</span>
+          <button id="btn-leave-room" class="room-exit-btn" type="button" title="退出房间">退出</button>
+        </div>
+      </div>
+
+      <!-- Center: 3 Landlord Bottom Cards + Score Multiplier -->
+      <div class="hud-center">
+        <div id="bottom-cards" class="bottom-cards" aria-label="底牌"></div>
+        <div class="round-meta">
+          <span class="meta-chip">底分 <strong id="hud-base">1</strong></span>
+          <span class="meta-chip accent">倍数 <strong id="hud-mult">×1</strong></span>
+        </div>
+      </div>
+
+      <!-- Right: Quick Controls -->
+      <div class="hud-right">
+        <button id="btn-tracker" class="icon-btn" type="button" title="记牌器" aria-pressed="false">
+          <span>记牌</span>
+        </button>
+        <button id="btn-auto" class="icon-btn" type="button" title="托管出牌" aria-pressed="false">
+          <span>托管</span>
+        </button>
+        <button id="btn-bgm" class="icon-btn icon-only" type="button" title="开关背景音乐" aria-pressed="false" aria-label="开关背景音乐">
+          <svg id="bgm-icon-on" class="btn-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 18V5l12-2v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="6" cy="18" r="3" fill="currentColor"/>
+            <circle cx="18" cy="16" r="3" fill="currentColor"/>
+          </svg>
+          <svg id="bgm-icon-off" class="btn-svg hidden" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 18V5l12-2v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.5"/>
+            <circle cx="6" cy="18" r="3" fill="currentColor" opacity="0.5"/>
+            <circle cx="18" cy="16" r="3" fill="currentColor" opacity="0.5"/>
+            <path d="M4 4l16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <button id="btn-sound" class="icon-btn icon-only" type="button" title="开关音效" aria-pressed="false" aria-label="开关音效">
+          <svg id="sound-icon-on" class="btn-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/>
+            <path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <svg id="sound-icon-off" class="btn-svg hidden" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/>
+            <path d="M16.5 9.5l5 5M21.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <button id="btn-rules" class="icon-btn" type="button" title="牌型规则">
+          <span>规则</span>
+        </button>
+        <button id="btn-restart" class="icon-btn warn" type="button" title="重新发牌">
+          <span>重开</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Toggleable Card Tracker (记牌器) -->
+    <aside id="card-tracker" class="card-tracker hidden" aria-label="记牌器">
+      <div id="tracker-grid" class="tracker-grid"></div>
+    </aside>
+
+    <!-- Main Game Arena -->
+    <main id="arena" class="arena">
+      <!-- Left AI Player (Seat 2) -->
+      <section id="seat-2" class="seat seat-left" aria-label="上家玩家">
+        <div class="player-card">
+          <div class="avatar-wrap">
+            <img id="avatar-2" class="avatar-img" src="assets/avatar-landlord.jpg" alt="王掌柜">
+            <span id="role-2" class="role-badge hidden"></span>
+            <span id="turn-ring-2" class="turn-ring hidden"></span>
+          </div>
+          <div class="player-info">
+            <div class="player-name" id="name-2">王掌柜</div>
+            <div class="player-beans" id="beans-2">10,000</div>
+          </div>
+          <div class="card-count-badge" id="count-2" title="剩余手牌">
+            <span class="mini-card-icon"></span>
+            <span class="count-num">0</span>
+          </div>
+          <div id="timer-2" class="turn-timer hidden">25</div>
+          <div id="offline-2" class="offline-badge hidden">离线 60s</div>
+        </div>
+        <div class="play-zone" id="play-zone-2">
+          <div id="bubble-2" class="action-bubble hidden"></div>
+          <div id="played-2" class="played-cards"></div>
+        </div>
+      </section>
+
+      <!-- Right AI Player (Seat 1) -->
+      <section id="seat-1" class="seat seat-right" aria-label="下家玩家">
+        <div class="player-card">
+          <div class="avatar-wrap">
+            <img id="avatar-1" class="avatar-img" src="assets/avatar-farmer-girl.jpg" alt="阿花">
+            <span id="role-1" class="role-badge hidden"></span>
+            <span id="turn-ring-1" class="turn-ring hidden"></span>
+          </div>
+          <div class="player-info">
+            <div class="player-name" id="name-1">阿花</div>
+            <div class="player-beans" id="beans-1">10,000</div>
+          </div>
+          <div class="card-count-badge" id="count-1" title="剩余手牌">
+            <span class="mini-card-icon"></span>
+            <span class="count-num">0</span>
+          </div>
+          <div id="timer-1" class="turn-timer hidden">25</div>
+          <div id="offline-1" class="offline-badge hidden">离线 60s</div>
+        </div>
+        <div class="play-zone" id="play-zone-1">
+          <div id="bubble-1" class="action-bubble hidden"></div>
+          <div id="played-1" class="played-cards"></div>
+        </div>
+      </section>
+
+      <!-- Center Effects & Played Cards for Player (Seat 0) -->
+      <section class="center-stage">
+        <div id="fx-layer" class="fx-layer" aria-live="polite"></div>
+        <div class="player-play-zone">
+          <div id="bubble-0" class="action-bubble hidden"></div>
+          <div id="played-0" class="played-cards center-played"></div>
+        </div>
+      </section>
+
+      <!-- Idle Title & Profile Overlay -->
+      <div id="start-overlay" class="start-overlay">
+        <div class="start-card">
+          <div class="start-emblem" aria-hidden="true">♠ ♥ ♣ ♦</div>
+          <h1 class="start-title">欢乐斗地主</h1>
+          <p class="start-subtitle">单机练习 · 在线匹配（25+5秒 · 掉线共60秒）</p>
+
+          <!-- Reconnect banner if active room found -->
+          <div id="reconnect-banner" class="reconnect-banner hidden">
+            <span id="reconnect-text">检测到进行中的联机对局</span>
+            <button id="btn-reconnect" class="game-btn btn-gold btn-sm" type="button">重连</button>
+          </div>
+
+          <!-- Profile customization: nickname + avatar picker -->
+          <div class="profile-panel">
+            <label class="profile-name-row" for="profile-name-input">
+              <span>昵称</span>
+              <input id="profile-name-input" class="profile-input" type="text" maxlength="10" placeholder="输入昵称（最多10字）" autocomplete="off">
+            </label>
+            <div class="avatar-picker" role="radiogroup" aria-label="选择角色头像">
+              <button class="avatar-option selected" type="button" data-avatar="boy" role="radio" aria-checked="true">
+                <img src="assets/avatar-farmer-boy.jpg" alt="阿明">
+                <span>阿明 · 男声</span>
+              </button>
+              <button class="avatar-option" type="button" data-avatar="girl" role="radio" aria-checked="false">
+                <img src="assets/avatar-farmer-girl.jpg" alt="阿花">
+                <span>阿花 · 女声</span>
+              </button>
+              <button class="avatar-option" type="button" data-avatar="landlord" role="radio" aria-checked="false">
+                <img src="assets/avatar-landlord.jpg" alt="王掌柜">
+                <span>王掌柜 · 男声</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="start-actions">
+            <button id="btn-match" class="game-btn btn-primary btn-lg" type="button">
+              在线匹配
+            </button>
+            <div class="start-sub-actions">
+              <button id="btn-create-room" class="game-btn btn-blue btn-md" type="button">好友开房</button>
+              <button id="btn-join-room-open" class="game-btn btn-gold btn-md" type="button">输入房号</button>
+              <button id="btn-start" class="game-btn btn-outline-dark btn-md" type="button">单机练习</button>
+            </div>
+          </div>
+          <p class="start-tip">支持鼠标拖拽选牌 · 快捷键 H 提示 / P 不出 / 空格 出牌</p>
+        </div>
+      </div>
+
+      <!-- Bottom Human Player Area (Seat 0) -->
+      <section id="seat-0" class="seat seat-bottom" aria-label="我的操作区">
+        <!-- Floating Action Buttons Bar -->
+        <div class="action-bar-wrap">
+          <div id="bid-controls" class="action-bar hidden">
+            <button class="game-btn btn-slate" data-bid="0" type="button">不叫</button>
+            <button class="game-btn btn-blue" data-bid="1" type="button">1分</button>
+            <button class="game-btn btn-gold" data-bid="2" type="button">2分</button>
+            <button class="game-btn btn-primary" data-bid="3" type="button">3分</button>
+          </div>
+
+          <div id="play-controls" class="action-bar hidden">
+            <button id="btn-pass" class="game-btn btn-slate" type="button">不出</button>
+            <button id="btn-clear" class="game-btn btn-soft hidden" type="button">重选</button>
+            <button id="btn-hint" class="game-btn btn-gold" type="button">提示</button>
+            <button id="btn-play" class="game-btn btn-primary" type="button" disabled>出牌</button>
+          </div>
+
+          <div id="turn-status" class="turn-status hidden"></div>
+          <div id="timer-0" class="turn-timer self-timer hidden">25</div>
+        </div>
+
+        <!-- Bottom Player Profile + Hand Row -->
+        <div class="bottom-row">
+          <div class="player-card self-card">
+            <div class="avatar-wrap">
+              <img id="avatar-0" class="avatar-img" src="assets/avatar-farmer-boy.jpg" alt="我">
+              <span id="role-0" class="role-badge hidden"></span>
+              <span id="turn-ring-0" class="turn-ring hidden"></span>
+            </div>
+            <div class="player-info">
+              <div class="player-name" id="name-0">我</div>
+              <div class="player-beans" id="beans-0">10,000</div>
+            </div>
+            <div class="card-count-badge self-count" id="count-0" title="剩余手牌">
+              <span class="count-num">0</span>
+            </div>
+          </div>
+
+          <div id="hand-container" class="hand-container" role="group" aria-label="我的手牌"></div>
+          <div class="self-spacer" aria-hidden="true"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Toast Message -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <!-- Matchmaking Modal -->
+    <div id="match-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="match-title">
+      <div class="modal-backdrop"></div>
+      <div class="modal-card compact-card">
+        <h2 id="match-title" class="result-title">正在匹配牌友…</h2>
+        <div id="match-count" class="match-count">1 / 3</div>
+        <div id="match-timer" class="match-timer">15s 后缺人自动补 AI 开局</div>
+        <div class="modal-actions">
+          <button id="btn-match-now" class="game-btn btn-primary" type="button">立即开局（补AI）</button>
+          <button id="btn-match-cancel" class="game-btn btn-slate" type="button">取消</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Join Room Modal -->
+    <div id="join-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="join-title">
+      <div class="modal-backdrop" data-close-modal="join-modal"></div>
+      <div class="modal-card compact-card">
+        <div class="modal-header">
+          <h2 id="join-title">加入好友房间</h2>
+          <button class="close-btn" type="button" data-close-modal="join-modal" aria-label="关闭">✕</button>
+        </div>
+        <input id="join-room-input" class="room-code-input" type="text" maxlength="8" placeholder="输入 4 位房号" autocomplete="off">
+        <div class="modal-actions">
+          <button id="btn-join-confirm" class="game-btn btn-primary" type="button">加入房间</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Friend Room Lobby Modal -->
+    <div id="room-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="room-title">
+      <div class="modal-backdrop"></div>
+      <div class="modal-card compact-card">
+        <h2 id="room-title" class="result-title">好友房间</h2>
+        <div class="room-code-box">
+          <span class="room-code-label">房号</span>
+          <strong id="room-code-display">----</strong>
+          <button id="btn-copy-room" class="game-btn btn-gold btn-sm" type="button">复制链接</button>
+        </div>
+        <div id="room-seats-list" class="room-seats-list"></div>
+        <div class="modal-actions">
+          <button id="btn-room-start" class="game-btn btn-primary hidden" type="button">开始对局（缺人补AI）</button>
+          <button id="btn-room-leave" class="game-btn btn-slate" type="button">离开房间</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settlement Modal -->
+    <div id="result-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="result-title">
+      <div class="modal-backdrop"></div>
+      <div class="modal-card result-card">
+        <div id="result-banner" class="result-banner">胜利</div>
+        <h2 id="result-title" class="result-title">农民获胜！</h2>
+        <div id="result-tags" class="result-tags"></div>
+        <div id="result-summary" class="result-summary"></div>
+        <div id="result-rows" class="result-rows"></div>
+        <div class="modal-actions">
+          <button id="btn-relief" class="game-btn btn-gold hidden" type="button">领取低保 +5,000</button>
+          <button id="btn-next-round" class="game-btn btn-primary btn-lg" type="button">再来一局</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Rules Quick-Sheet Modal -->
+    <div id="rules-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="rules-title">
+      <div class="modal-backdrop" data-close-modal="rules-modal"></div>
+      <div class="modal-card rules-card">
+        <div class="modal-header">
+          <h2 id="rules-title">斗地主规则速查</h2>
+          <button class="close-btn" type="button" data-close-modal="rules-modal" aria-label="关闭">✕</button>
+        </div>
+        <div class="rules-body">
+          <div class="rule-item"><strong>牌力顺序</strong>：大王 ＞ 小王 ＞ 2 ＞ A ＞ K ＞ Q ＞ J ＞ 10 … 3</div>
+          <div class="rule-item"><strong>叫分制</strong>：轮流叫 1 / 2 / 3 分或不叫；叫 3 分直接当地主并获得 3 张底牌。全部不叫自动重发。</div>
+          <div class="rule-item"><strong>基础牌型</strong>：单张、对子、三不带、三带一、三带二。</div>
+          <div class="rule-item"><strong>组合牌型</strong>：顺子（≥5张，不含2和王）、连对（≥3对）、飞机（≥2组连续三张，可不带/带单/带对）、四带二单、四带两对。</div>
+          <div class="rule-item"><strong>翻倍规则</strong>：炸弹 ×2、王炸 ×2、春天 ×2（地主赢且两农民一张未出）、反春 ×2（农民赢且地主仅出过一手牌）。</div>
+          <div class="rule-item"><strong>操作技巧</strong>：点击选牌，按住左右拖动可快速连选；双击桌面空处取消全选；快捷键 <code>H</code> 提示、<code>P</code> 不出、<code>空格</code> 出牌、<code>Esc</code> 重选。</div>
+        </div>
+        <div class="modal-actions">
+          <button class="game-btn btn-primary" type="button" data-close-modal="rules-modal">知道了</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Confetti Canvas -->
+    <canvas id="confetti-canvas" class="confetti-canvas" aria-hidden="true"></canvas>
+  </div>
+
+  <!-- Classic scripts for direct file:// & GitHub Pages compatibility -->
+  <script src="js/cards.js"></script>
+  <script src="js/rules.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/sound.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/net.js"></script>
+  <script src="js/ui.js"></script>
+</body>
+</html>
