@@ -1032,12 +1032,48 @@ html, body {
 /* ==================== Bottom Hand & Controls ==================== */
 .seat-bottom {
   grid-row: 2;
+  width: 100%;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--action-gap);
   z-index: 15;
   padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.hand-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+}
+
+.hand-container.two-row {
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: auto;
+  padding-top: 22px;
+}
+
+.hand-container.two-row .hand-row + .hand-row {
+  margin-top: -42px;
+}
+
+@media (min-width: 561px) {
+  .hand-container.two-row {
+    flex-direction: row;
+    height: calc(var(--card-h) + 34px);
+    padding-top: 0;
+  }
+  .hand-container.two-row .hand-row {
+    width: auto;
+  }
+  .hand-container.two-row .hand-row + .hand-row {
+    margin-top: 0;
+  }
 }
 
 .action-bar-wrap {
@@ -1230,15 +1266,20 @@ html, body {
 
 /* ==================== Start Overlay ==================== */
 .start-overlay {
-  position: absolute;
+  position: fixed;
   inset: 0;
-  z-index: 50;
+  z-index: 60;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
-  background: rgba(8, 38, 26, 0.52);
-  backdrop-filter: blur(4px);
+  padding: 16px;
+  overflow-y: auto;
+  background: rgba(8, 38, 26, 0.58);
+  backdrop-filter: blur(5px);
+}
+
+.tip-mobile {
+  display: none;
 }
 
 .start-card {
@@ -1876,40 +1917,40 @@ html, body {
   z-index: 75;
 }
 
-/* ==================== Tablet & Narrow Screens ==================== */
+/* ==================== Tablet, Phone Portrait & Phone Landscape ==================== */
 @media (max-width: 1024px) {
   :root {
-    --card-w: 76px;
-    --card-h: 108px;
-    --card-rank-fs: 19px;
-    --card-suit-fs: 15px;
-    --card-center-fs: 35px;
+    --card-w: 74px;
+    --card-h: 104px;
+    --card-rank-fs: 18px;
+    --card-suit-fs: 14px;
+    --card-center-fs: 34px;
     --card-joker-label-fs: 12px;
-    --card-joker-emblem-fs: 33px;
-    --played-w: 54px;
-    --played-h: 76px;
-    --played-overlap: -28px;
-    --mini-w: 40px;
-    --mini-h: 56px;
-    --avatar-size: 54px;
-    --player-card-w: 90px;
-    --hand-lift: 12px;
-    --action-gap: 10px;
-    --tracker-top: 106px;
-    --toast-top: 178px;
-    --seat-inset: 12px;
+    --card-joker-emblem-fs: 32px;
+    --played-w: 50px;
+    --played-h: 70px;
+    --played-overlap: -26px;
+    --mini-w: 36px;
+    --mini-h: 50px;
+    --avatar-size: 50px;
+    --player-card-w: 84px;
+    --hand-lift: 10px;
+    --action-gap: 8px;
+    --tracker-top: 118px;
+    --toast-top: 168px;
+    --seat-inset: 10px;
   }
 
   .table-rim {
-    border-width: 6px;
+    border-width: 5px;
   }
 
   .table-mat {
-    top: 96px;
-    left: 14px;
-    right: 14px;
-    bottom: 12px;
-    border-radius: 26px;
+    top: 66px;
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    border-radius: 22px;
   }
 
   .table-corner {
@@ -1917,99 +1958,151 @@ html, body {
   }
 
   .hud-bar {
-    padding: 8px 10px 2px;
+    width: 100%;
+    padding: 6px 8px 2px;
     gap: 6px;
-    grid-template-columns: auto auto;
+    grid-template-columns: minmax(0, auto) minmax(0, 1fr);
     grid-template-rows: auto auto;
+    align-items: center;
+  }
+
+  .hud-left {
+    gap: 4px;
   }
 
   .stat-pill {
-    padding: 5px 10px;
-    font-size: 13px;
+    padding: 4px 8px;
+    font-size: 12px;
   }
 
   .stat-pill.compact {
     display: none;
   }
 
+  .pill-icon-svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .hud-right {
+    gap: 3px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
   .hud-center {
     grid-column: 1 / -1;
     grid-row: 2;
     justify-self: center;
-    padding: 5px 12px 4px;
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 10px;
+    border-radius: 12px;
   }
 
-  .hud-right {
+  .bottom-cards {
     gap: 4px;
-    flex-wrap: nowrap;
+    min-height: var(--mini-h);
   }
 
-  .icon-btn {
-    padding: 4px 8px;
-    font-size: 12px;
-    white-space: nowrap;
-  }
-
-  :root {
-    --tracker-top: 142px;
-    --toast-top: 214px;
-  }
-
-  .icon-btn.icon-only {
-    padding: 5px 7px;
-  }
-
-  .btn-svg {
-    width: 16px;
-    height: 16px;
-  }
-
-  .seat-left {
-    top: 9%;
+  .round-meta {
     flex-direction: column;
     align-items: flex-start;
-    gap: 8px;
-  }
-
-  .seat-right {
-    top: 9%;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 8px;
-  }
-
-  .player-card {
-    padding: 7px 5px;
-    border-radius: 16px;
-  }
-
-  .player-name {
-    font-size: 13px;
-  }
-
-  .player-beans {
+    gap: 2px;
     font-size: 11px;
   }
 
-  .card-count-badge {
+  .meta-chip strong {
     font-size: 12px;
-    padding: 2px 8px;
+  }
+
+  .icon-btn {
+    padding: 4px 6px;
+    font-size: 11px;
+    white-space: nowrap;
+    border-radius: 8px;
+  }
+
+  .icon-btn.icon-only {
+    padding: 4px 6px;
+  }
+
+  .btn-svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .arena {
+    padding: 4px 8px var(--hand-lift);
+    min-width: 0;
+    width: 100%;
+    overflow: hidden;
+  }
+
+  .seat-left {
+    top: 10px;
+    left: 6px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .seat-right {
+    top: 10px;
+    right: 6px;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+  }
+
+  .player-card {
+    padding: 6px 4px;
+    border-radius: 14px;
+  }
+
+  .player-name {
+    font-size: 12px;
+  }
+
+  .player-beans {
+    font-size: 10px;
+  }
+
+  .card-count-badge {
+    font-size: 11px;
+    padding: 1px 7px;
+    margin-top: 3px;
+  }
+
+  .role-badge {
+    font-size: 10px;
+    padding: 1px 7px;
+    top: -10px;
+  }
+
+  .turn-timer {
+    font-size: 12px;
+    min-width: 34px;
+    padding: 1px 6px;
     margin-top: 4px;
   }
 
   .play-zone {
-    min-width: 104px;
-    min-height: 76px;
+    min-width: 84px;
+    min-height: calc(var(--played-h) + 6px);
   }
 
   .action-bubble {
-    font-size: 16px;
-    padding: 6px 14px;
+    font-size: 14px;
+    padding: 5px 12px;
   }
 
   .bottom-row {
     display: flex;
     justify-content: center;
+    width: 100%;
+    min-width: 0;
   }
 
   .self-card,
@@ -2019,84 +2112,389 @@ html, body {
 
   .hand-container {
     width: 100%;
-    padding: 0 6px 2px;
-    height: calc(var(--card-h) + 28px);
+    max-width: 100%;
+    min-width: 0;
+    padding: 0 4px 2px;
+    height: calc(var(--card-h) + 24px);
   }
 
   .card.selected,
   .hand-container .card.selected {
-    transform: translateY(-20px);
+    transform: translateY(-18px);
   }
 
   .game-btn {
-    padding: 9px 18px;
-    font-size: 15px;
-  }
-
-  .tracker-grid {
-    gap: 3px;
-    flex-wrap: wrap;
-    justify-content: center;
-    max-width: 92vw;
-  }
-
-  .tracker-cell {
-    width: 26px;
-  }
-}
-
-@media (max-width: 520px) {
-  :root {
-    --card-w: 62px;
-    --card-h: 90px;
-    --card-rank-fs: 16px;
-    --card-suit-fs: 12px;
-    --card-center-fs: 27px;
-    --card-joker-label-fs: 10px;
-    --card-joker-emblem-fs: 24px;
-    --played-w: 44px;
-    --played-h: 64px;
-    --played-overlap: -24px;
-    --mini-w: 32px;
-    --mini-h: 46px;
-  }
-
-  .hud-center {
-    padding: 5px 10px 4px;
-  }
-
-  .action-bar {
-    gap: 8px;
-  }
-
-  .game-btn {
-    padding: 8px 14px;
+    padding: 8px 16px;
     font-size: 14px;
   }
 
-  .card-corner {
-    top: 4px;
-    left: 5px;
+  .card-tracker {
+    top: var(--tracker-top);
+    width: calc(100vw - 12px);
+    max-width: 580px;
+    padding: 4px 6px;
+    border-radius: 10px;
+  }
+
+  .tracker-grid {
+    display: grid;
+    grid-template-columns: repeat(15, minmax(0, 1fr));
+    gap: 2px;
+    width: 100%;
+  }
+
+  .tracker-cell {
+    width: auto;
+    padding: 2px 0;
+    border-radius: 4px;
+  }
+
+  .tracker-rank {
+    font-size: 10px;
+  }
+
+  .tracker-count {
+    font-size: 11px;
+  }
+
+  .toast {
+    top: var(--toast-top);
+    font-size: 12px;
+    padding: 6px 14px;
+    max-width: 90vw;
+    text-align: center;
+  }
+
+  .fx-banner {
+    font-size: 28px;
+    padding: 9px 24px;
   }
 }
 
-@media (max-height: 500px) {
+/* Portrait Phones (e.g. 390x844, 412x915) */
+@media (max-width: 600px) {
   :root {
     --card-w: 64px;
-    --card-h: 92px;
-    --played-w: 48px;
-    --played-h: 68px;
-    --mini-w: 34px;
-    --mini-h: 46px;
-    --hand-lift: 6px;
+    --card-h: 90px;
+    --card-rank-fs: 16px;
+    --card-suit-fs: 12px;
+    --card-center-fs: 26px;
+    --card-joker-label-fs: 10px;
+    --card-joker-emblem-fs: 24px;
+    --played-w: 44px;
+    --played-h: 62px;
+    --played-overlap: -24px;
+    --mini-w: 28px;
+    --mini-h: 39px;
+    --avatar-size: 46px;
+    --player-card-w: 76px;
+    --tracker-top: 94px;
+    --toast-top: 142px;
   }
-  .seat-left, .seat-right {
-    top: 9%;
+
+  .tip-desktop {
+    display: none;
   }
+
+  .tip-mobile {
+    display: inline;
+  }
+
+  .start-card {
+    padding: 20px 16px 18px;
+    border-radius: 22px;
+    max-width: 360px;
+  }
+
+  .start-title {
+    font-size: 30px;
+  }
+
+  .start-subtitle {
+    font-size: 12px;
+    margin-bottom: 12px;
+  }
+
+  .avatar-option img {
+    width: 48px;
+    height: 48px;
+  }
+
+  .avatar-option {
+    font-size: 11px;
+    padding: 6px 2px 5px;
+  }
+
+  .hud-bar {
+    gap: 4px;
+    padding: 6px 6px 2px;
+  }
+
+  .room-pill {
+    padding: 3px 6px;
+    font-size: 11px;
+    gap: 4px;
+  }
+
+  .room-exit-btn {
+    padding: 1px 6px;
+    font-size: 10px;
+  }
+
+  .hud-center {
+    padding: 3px 10px;
+    gap: 8px;
+  }
+
+  .round-meta {
+    flex-direction: row;
+    gap: 8px;
+  }
+
+  .seat-left {
+    top: 18%;
+    left: 6px;
+  }
+
+  .seat-right {
+    top: 18%;
+    right: 6px;
+  }
+
+  .player-play-zone {
+    bottom: 12px;
+  }
+
+  .action-bar-wrap {
+    min-height: 42px;
+    width: 100%;
+    padding: 0 4px;
+  }
+
+  .action-bar {
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .game-btn {
+    padding: 8px 13px;
+    font-size: 13px;
+  }
+
+  .game-btn.btn-lg {
+    padding: 10px 30px;
+    font-size: 17px;
+  }
+
+  .game-btn.btn-md {
+    padding: 7px 12px;
+    font-size: 12px;
+  }
+
+  .card-corner {
+    top: 3px;
+    left: 4px;
+  }
+
+  .hand-container.two-row {
+    height: auto;
+    min-height: calc(var(--card-h) * 2 - 22px);
+    padding: 18px 6px 4px;
+  }
+
+  .hand-container.two-row .hand-row + .hand-row {
+    margin-top: -38px;
+  }
+
+  .card.selected,
+  .hand-container .card.selected {
+    transform: translateY(-14px);
+  }
+}
+
+/* Landscape Phones (e.g. 844x390, 915x412) */
+@media (max-height: 500px) {
+  :root {
+    --card-w: 60px;
+    --card-h: 82px;
+    --card-rank-fs: 15px;
+    --card-suit-fs: 11px;
+    --card-center-fs: 24px;
+    --card-joker-label-fs: 10px;
+    --card-joker-emblem-fs: 22px;
+    --played-w: 44px;
+    --played-h: 60px;
+    --played-overlap: -24px;
+    --mini-w: 26px;
+    --mini-h: 36px;
+    --avatar-size: 40px;
+    --player-card-w: 68px;
+    --hand-lift: 4px;
+    --action-gap: 4px;
+    --tracker-top: 52px;
+    --toast-top: 98px;
+  }
+
+  .table-mat {
+    top: 50px;
+    bottom: 6px;
+    left: 8px;
+    right: 8px;
+  }
+
+  /* Single compact horizontal HUD bar saves ~75px of vertical space! */
+  .hud-bar {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    grid-template-rows: auto;
+    padding: 4px 10px 2px;
+    gap: 6px;
+  }
+
+  .hud-center {
+    grid-column: 2;
+    grid-row: 1;
+    flex-direction: row;
+    gap: 8px;
+    padding: 3px 8px;
+    border-radius: 10px;
+  }
+
+  .round-meta {
+    flex-direction: row;
+    gap: 6px;
+    font-size: 11px;
+  }
+
+  .hud-right {
+    grid-column: 3;
+    grid-row: 1;
+    flex-wrap: nowrap;
+    gap: 3px;
+  }
+
+  .icon-btn {
+    padding: 3px 7px;
+    font-size: 11px;
+  }
+
+  .seat-left {
+    top: 22%;
+    left: 8px;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .seat-right {
+    top: 22%;
+    right: 8px;
+    flex-direction: row-reverse;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .player-card {
+    padding: 5px 4px;
+    border-radius: 12px;
+  }
+
+  .player-name {
+    font-size: 11px;
+  }
+
+  .player-beans {
+    font-size: 10px;
+  }
+
+  .card-count-badge {
+    font-size: 10px;
+    padding: 1px 6px;
+  }
+
+  .play-zone {
+    min-width: 72px;
+    min-height: 60px;
+  }
+
   .player-play-zone {
     bottom: 8px;
   }
+
+  .action-bar-wrap {
+    min-height: 36px;
+  }
+
+  .game-btn {
+    padding: 6px 14px;
+    font-size: 13px;
+  }
+
   .hand-container {
-    height: calc(var(--card-h) + 22px);
+    height: calc(var(--card-h) + 18px);
+    padding: 0 76px 2px;
+  }
+
+  .hand-container.two-row {
+    height: auto;
+    min-height: calc(var(--card-h) * 2 - 22px);
+    padding: 18px 6px 4px;
+  }
+
+  .hand-container.two-row .hand-row + .hand-row {
+    margin-top: -38px;
+  }
+
+  .card.selected,
+  .hand-container .card.selected {
+    transform: translateY(-14px);
+  }
+
+  .start-card {
+    padding: 12px 18px;
+    max-width: 560px;
+  }
+
+  .start-title {
+    font-size: 24px;
+    margin: 2px 0;
+  }
+
+  .start-emblem,
+  .start-tip {
+    display: none;
+  }
+
+  .start-subtitle {
+    margin-bottom: 6px;
+    font-size: 11px;
+  }
+
+  .profile-panel {
+    padding: 8px 10px;
+    margin-bottom: 8px;
+  }
+
+  .avatar-option img {
+    width: 36px;
+    height: 36px;
+  }
+
+  .card-tracker {
+    top: 52px;
+    max-width: 540px;
+    padding: 3px 6px;
+  }
+
+  .tracker-grid {
+    display: grid;
+    grid-template-columns: repeat(15, minmax(0, 1fr));
+    gap: 2px;
+  }
+
+  .tracker-cell {
+    width: auto;
+    padding: 2px 0;
   }
 }

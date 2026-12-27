@@ -29,6 +29,7 @@
   var gameOverTimerId = null;
   var lastTickSec = -1;
   var lastResultRoundKey = '';
+  var lastViewportSig = '';
 
   var selectedIds = {};
   var hintCache = { list: [], idx: 0, key: '' };
@@ -570,37 +571,59 @@
     var container = el('hand-container');
     var hand = vs.players[0].hand || [];
     container.innerHTML = '';
+    container.classList.remove('two-row');
     if (hand.length === 0) return;
 
-    var containerWidth = Math.max(240, container.clientWidth - 20);
     var sampleCard = document.createElement('div');
     sampleCard.className = 'card';
     sampleCard.style.visibility = 'hidden';
     sampleCard.style.position = 'absolute';
     container.appendChild(sampleCard);
-    var cardW = sampleCard.getBoundingClientRect().width || 98;
+    var cardW = sampleCard.getBoundingClientRect().width || 64;
     container.removeChild(sampleCard);
 
     var n = hand.length;
-    var idealStep = Math.round(cardW * 0.48);
-    var minStep = Math.max(18, Math.round(cardW * 0.25));
-    var maxStepAllowed = n > 1 ? Math.floor((containerWidth - cardW) / (n - 1)) : idealStep;
-    var step = Math.max(minStep, Math.min(idealStep, maxStepAllowed));
-    var marginLeft = step - cardW;
     var isLandlord = vs.players[0].role === 'landlord';
+    var vw = window.innerWidth || 1280;
+    var useTwoRows = vw <= 560 && n > 10;
 
-    for (var i = 0; i < n; i++) {
-      var c = hand[i];
-      var node = buildCardElement(c, {
-        selected: !!selectedIds[c.id],
-        landlordMark: isLandlord && i === n - 1
-      });
-      if (i > 0) node.style.marginLeft = marginLeft + 'px';
-      // Sync 17-card dealing animation strictly to fapai.wav (3.813s): 16 * 210ms + 420ms = 3.78s
-      if (animateDeal) node.style.animationDelay = i * 210 + 'ms';
-      else node.style.animation = 'none';
-      node.style.zIndex = String(i + 1);
-      container.appendChild(node);
+    function buildRow(cardsSlice, startIdx, zOffset, availW) {
+      var row = document.createElement('div');
+      row.className = 'hand-row';
+      var cnt = cardsSlice.length;
+      var idealStep = Math.round(cardW * 0.48);
+      var fitStep = cnt > 1 ? Math.floor((availW - cardW) / (cnt - 1)) : idealStep;
+      var step = Math.max(12, Math.min(idealStep, fitStep));
+      var marginLeft = step - cardW;
+
+      for (var i = 0; i < cnt; i++) {
+        var globalIdx = startIdx + i;
+        var c = cardsSlice[i];
+        var node = buildCardElement(c, {
+          selected: !!selectedIds[c.id],
+          landlordMark: isLandlord && globalIdx === n - 1
+        });
+        if (i > 0) node.style.marginLeft = marginLeft + 'px';
+        // Sync 17-card dealing animation strictly to fapai.wav (3.813s): 16 * 210ms + 420ms = 3.78s
+        if (animateDeal) node.style.animationDelay = globalIdx * 210 + 'ms';
+        else node.style.animation = 'none';
+        node.style.zIndex = String(zOffset + i + 1);
+        row.appendChild(node);
+      }
+      return row;
+    }
+
+    var cs = window.getComputedStyle(container);
+    var padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+    var containerWidth = Math.max(200, (container.clientWidth || vw) - padX - 8);
+
+    if (useTwoRows) {
+      container.classList.add('two-row');
+      var topCount = Math.ceil(n / 2);
+      container.appendChild(buildRow(hand.slice(0, topCount), 0, 1, containerWidth));
+      container.appendChild(buildRow(hand.slice(topCount), topCount, 30, containerWidth));
+    } else {
+      container.appendChild(buildRow(hand, 0, 1, containerWidth));
     }
   }
 
@@ -738,6 +761,17 @@
           offEl.classList.add('hidden');
         }
       }
+    }
+
+    // Re-sync hand layout automatically if viewport rotated or resized without firing resize event
+    var vwNow = Math.round(document.documentElement.clientWidth || window.innerWidth || 0);
+    var vhNow = Math.round(window.innerHeight || 0);
+    var vSig = vwNow + 'x' + vhNow;
+    if (lastViewportSig && vSig !== lastViewportSig) {
+      lastViewportSig = vSig;
+      if (vs.phase !== 'idle' && vs.phase !== 'waiting') renderHumanHand(vs, false);
+    } else if (!lastViewportSig) {
+      lastViewportSig = vSig;
     }
 
     // Matchmaking countdown
