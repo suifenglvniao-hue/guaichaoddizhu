@@ -35,7 +35,6 @@
   var hintCache = { list: [], idx: 0, key: '' };
   var aiTimer = null;
   var toastTimer = null;
-  var trackerOpen = false;
   var confettiAnim = null;
   var lastBottomKey = '';
   var lastBottomWasRevealed = false;
@@ -448,9 +447,15 @@
     }
 
     var roomPill = el('hud-room');
-    if (vs.isOnline && vs.roomId) {
+    if (vs.isOnline) {
       roomPill.classList.remove('hidden');
-      el('hud-room-text').textContent = vs.roomId;
+      var roomTextEl = el('hud-room-text');
+      if (vs.mode === 'friend' && vs.roomId) {
+        roomTextEl.classList.remove('hidden');
+        roomTextEl.textContent = '房号 ' + vs.roomId;
+      } else {
+        roomTextEl.classList.add('hidden');
+      }
     } else {
       roomPill.classList.add('hidden');
     }
@@ -503,33 +508,6 @@
       }
     }
 
-    if (trackerOpen) renderTracker(vs);
-  }
-
-  function renderTracker(vs) {
-    var grid = el('tracker-grid');
-    if (!grid) return;
-    var viewerCounts = Cards.countByRank(vs.players[0].hand || []);
-    grid.innerHTML = '';
-    for (var i = 0; i < Cards.ALL_RANKS_DESC.length; i++) {
-      var r = Cards.ALL_RANKS_DESC[i];
-      var total = r >= 16 ? 1 : 4;
-      var cnt = Math.max(0, total - (vs.playedCounts[r] || 0) - (viewerCounts[r] || 0));
-      var cell = document.createElement('div');
-      cell.className = 'tracker-cell';
-      if (cnt === 0) cell.classList.add('empty');
-      else if (cnt === 4 && r <= 15) cell.classList.add('hot');
-
-      var rk = document.createElement('div');
-      rk.className = 'tracker-rank';
-      rk.textContent = r === 17 ? '大' : r === 16 ? '小' : Cards.RANK_LABELS[r];
-      var ct = document.createElement('div');
-      ct.className = 'tracker-count';
-      ct.textContent = String(cnt);
-      cell.appendChild(rk);
-      cell.appendChild(ct);
-      grid.appendChild(cell);
-    }
   }
 
   function renderSeats(vs) {
@@ -810,7 +788,7 @@
     // Matchmaking countdown
     if (matchWaitEndsAt && !el('match-modal').classList.contains('hidden')) {
       var mLeft = Math.max(0, Math.ceil((matchWaitEndsAt - net.serverNow()) / 1000));
-      el('match-timer').textContent = mLeft + 's 后缺人自动补 AI 开局';
+      el('match-timer').textContent = mLeft + 's 后自动开始';
     }
 
     // Local single-player 25+5 timeout enforcement
@@ -1476,7 +1454,9 @@
     var banner = el('reconnect-banner');
     if (saved && saved.roomId) {
       banner.classList.remove('hidden');
-      el('reconnect-text').textContent = '发现联机对局：' + saved.roomId;
+      el('reconnect-text').textContent = saved.mode === 'friend'
+        ? '发现好友对局：' + saved.roomId
+        : '发现进行中的匹配对局';
     } else {
       banner.classList.add('hidden');
     }
@@ -1648,9 +1628,6 @@
     });
 
     el('btn-match').addEventListener('click', startOnlineMatch);
-    el('btn-match-now').addEventListener('click', function () {
-      net.sendMatch({ type: 'start_now' });
-    });
     el('btn-match-cancel').addEventListener('click', function () {
       net.sendMatch({ type: 'cancel' });
       net.closeMatch();
@@ -1726,14 +1703,6 @@
       showToast('已领取低保 +' + formatBeans(bonus) + ' 欢乐豆！');
       el('btn-relief').classList.add('hidden');
       renderHUD(getViewState());
-    });
-
-    el('btn-tracker').addEventListener('click', function () {
-      trackerOpen = !trackerOpen;
-      el('card-tracker').classList.toggle('hidden', !trackerOpen);
-      el('btn-tracker').classList.toggle('active', trackerOpen);
-      el('btn-tracker').setAttribute('aria-pressed', trackerOpen ? 'true' : 'false');
-      if (trackerOpen) renderTracker(getViewState());
     });
 
     el('btn-auto').addEventListener('click', function () {

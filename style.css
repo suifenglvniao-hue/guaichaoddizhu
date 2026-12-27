@@ -41,7 +41,7 @@
   --hand-lift: 18px;
   --action-gap: 14px;
   --tracker-top: 138px;
-  --toast-top: 208px;
+  --toast-top: 158px;
   --seat-inset: clamp(18px, 3vw, 54px);
 }
 
@@ -69,7 +69,7 @@
     --hand-lift: 38px;
     --action-gap: 20px;
     --tracker-top: 162px;
-    --toast-top: 238px;
+    --toast-top: 184px;
     --seat-inset: clamp(36px, 5vw, 108px);
   }
 }
@@ -1568,6 +1568,13 @@ html, body {
   padding-right: 6px;
 }
 
+.room-pill:has(#hud-room-text.hidden) {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  padding: 0;
+}
+
 .room-exit-btn {
   border: 1px solid rgba(255, 255, 255, 0.35);
   background: rgba(200, 68, 52, 0.78);
@@ -2279,7 +2286,14 @@ html, body {
     gap: 4px;
   }
 
-  .room-exit-btn {
+  .room-pill:has(#hud-room-text.hidden) {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  padding: 0;
+}
+
+.room-exit-btn {
     padding: 1px 6px;
     font-size: 10px;
   }
@@ -2624,7 +2638,14 @@ html, body {
   font-size: 11px;
 }
 
-.table-root.rotated-landscape .room-exit-btn {
+.table-root.rotated-landscape .room-pill:has(#hud-room-text.hidden) {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  padding: 0;
+}
+
+.room-exit-btn {
   padding: 1px 6px;
   font-size: 10px;
 }
@@ -2830,7 +2851,7 @@ html, body {
 
 .table-root.rotated-landscape .toast {
   position: absolute;
-  top: 96px;
+  top: 64px;
   max-width: 78%;
   font-size: 12px;
   padding: 5px 14px;
