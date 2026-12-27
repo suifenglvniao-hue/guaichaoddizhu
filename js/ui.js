@@ -53,6 +53,18 @@
     return Number(n || 0).toLocaleString('zh-CN');
   }
 
+  function isFriendMode(vs) {
+    return !!(vs && vs.isOnline && vs.mode === 'friend');
+  }
+
+  function formatScore(n, isFriend) {
+    if (isFriend) {
+      var val = Number(n || 0);
+      return (val > 0 ? '+' : '') + val + '分';
+    }
+    return formatBeans(n);
+  }
+
   function avatarInfo(id) {
     return Net.AVATARS[id] || Net.AVATARS.boy;
   }
@@ -398,7 +410,8 @@
   }
 
   function renderHUD(vs) {
-    el('hud-beans').textContent = formatBeans(vs.players[0].beans);
+    var friend = isFriendMode(vs);
+    el('hud-beans').textContent = formatScore(vs.players[0].beans, friend);
     el('hud-record').textContent = vs.stats.wins + '胜 ' + vs.stats.losses + '负';
     el('hud-base').textContent = String(vs.baseScore);
     el('hud-mult').textContent = '×' + vs.multiplier;
@@ -490,10 +503,11 @@
   }
 
   function renderSeats(vs) {
+    var friend = isFriendMode(vs);
     for (var s = 0; s < 3; s++) {
       var p = vs.players[s];
       el('name-' + s).textContent = p.name || '等待中';
-      el('beans-' + s).textContent = formatBeans(p.beans);
+      el('beans-' + s).textContent = formatScore(p.beans, friend);
       var avImg = el('avatar-' + s);
       if (avImg && p.avatar && avImg.getAttribute('src') !== p.avatar) {
         avImg.style.display = 'block';
@@ -854,8 +868,10 @@
     roleTag.textContent = '你是' + (vs.players[0].role === 'landlord' ? '地主' : '农民');
     tags.appendChild(roleTag);
 
-    summary.textContent =
-      '底分 ' + result.baseScore + '  ×  倍数 ' + result.multiplier + '  ×  基础 ' + Game.UNIT_BEANS + ' 豆';
+    var friend = isFriendMode(vs);
+    summary.textContent = friend
+      ? '底分 ' + result.baseScore + '  ×  倍数 ' + result.multiplier + '（好友房累计积分）'
+      : '底分 ' + result.baseScore + '  ×  倍数 ' + result.multiplier + '  ×  基础 ' + Game.UNIT_BEANS + ' 豆';
 
     rows.innerHTML = '';
     for (var i = 0; i < 3; i++) {
@@ -867,9 +883,11 @@
       nm.textContent = p.name + '（' + (p.role === 'landlord' ? '地主' : '农民') + '）';
       var dl = document.createElement('span');
       dl.className = 'result-delta ' + (d >= 0 ? 'pos' : 'neg');
-      dl.textContent = (d >= 0 ? '+' : '') + formatBeans(d);
+      dl.textContent = (d >= 0 ? '+' : '') + formatBeans(d) + (friend ? '分' : '');
       var bal = document.createElement('span');
-      bal.textContent = formatBeans(p.beans) + '豆';
+      bal.textContent = friend
+        ? '总分 ' + (p.beans > 0 ? '+' : '') + p.beans + '分'
+        : formatBeans(p.beans) + '豆';
       row.appendChild(nm);
       row.appendChild(dl);
       row.appendChild(bal);
@@ -1639,13 +1657,13 @@
       bar.style.width = pct + '%';
       if (status === 'ready') {
         box.classList.add('ready');
-        txt.textContent = '音效与全部语音已加载完成 ✓';
+        txt.textContent = '加载完成';
       } else if (status === 'fallback') {
         box.classList.add('ready');
-        txt.textContent = '音效将按需播放';
+        txt.textContent = '加载完成';
       } else {
         box.classList.remove('ready');
-        txt.textContent = '正在加载音效与语音 ' + pct + '%';
+        txt.textContent = '正在加载 ' + pct + '%';
       }
     });
 
