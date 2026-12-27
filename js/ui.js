@@ -24,6 +24,8 @@
   var matchTimerId = null;
   var uiClockId = null;
   var localTurnDeadline = null;
+  var localDealing = false;
+  var dealTimerId = null;
   var lastTickSec = -1;
   var lastResultRoundKey = '';
 
@@ -59,6 +61,11 @@
       clearTimeout(aiTimer);
       aiTimer = null;
     }
+    if (dealTimerId) {
+      clearTimeout(dealTimerId);
+      dealTimerId = null;
+    }
+    localDealing = false;
   }
 
   function showToast(msg, duration) {
@@ -570,7 +577,8 @@
         landlordMark: isLandlord && i === n - 1
       });
       if (i > 0) node.style.marginLeft = marginLeft + 'px';
-      if (animateDeal) node.style.animationDelay = i * 28 + 'ms';
+      // Sync 17-card dealing animation strictly to fapai.wav (3.813s): 16 * 210ms + 420ms = 3.78s
+      if (animateDeal) node.style.animationDelay = i * 210 + 'ms';
       else node.style.animation = 'none';
       node.style.zIndex = String(i + 1);
       container.appendChild(node);
@@ -603,6 +611,11 @@
     status.classList.add('hidden');
 
     if (vs.phase === 'bidding') {
+      if (!vs.isOnline && localDealing) {
+        status.classList.remove('hidden');
+        status.textContent = '发牌中…';
+        return;
+      }
       if (vs.currentSeat === 0 && !vs.players[0].autoPlay) {
         bidBar.classList.remove('hidden');
         var buttons = bidBar.querySelectorAll('button[data-bid]');
@@ -908,11 +921,20 @@
     Sound.playBgm('intro');
     Sound.deal();
     game.startNewRound(isRedeal);
+    localDealing = true;
+    localTurnDeadline = null;
     renderAll(true);
-    if (isRedeal) showToast('无人叫分，重新发牌！');
-    else showToast(game.state.players[game.state.currentSeat].name + ' 先叫分');
-    startLocalTurnTimer();
-    scheduleNextTurn();
+    if (isRedeal) showToast('无人叫分，重新发牌！', 1800);
+    else showToast('发牌中…', 1500);
+    dealTimerId = setTimeout(function () {
+      dealTimerId = null;
+      localDealing = false;
+      if (appMode !== 'local' || game.state.phase !== 'bidding') return;
+      showToast(game.state.players[game.state.currentSeat].name + ' 先叫分', 1500);
+      renderControls(getViewState());
+      startLocalTurnTimer();
+      scheduleNextTurn();
+    }, Sound.DEAL_DURATION_MS || 3810);
   }
 
   function clearTrickBubblesForNewTrick(keepSeat) {
@@ -1602,6 +1624,24 @@
     bindEvents();
     refreshReconnectBanner();
     renderAll(false);
+
+    Sound.onLoadProgress(function (pct, status) {
+      var box = el('audio-loader');
+      var txt = el('audio-loader-text');
+      var bar = el('audio-loader-bar');
+      if (!box || !txt || !bar) return;
+      bar.style.width = pct + '%';
+      if (status === 'ready') {
+        box.classList.add('ready');
+        txt.textContent = '音效与全部语音已加载完成 ✓';
+      } else if (status === 'fallback') {
+        box.classList.add('ready');
+        txt.textContent = '音效将按需播放';
+      } else {
+        box.classList.remove('ready');
+        txt.textContent = '正在加载音效与语音 ' + pct + '%';
+      }
+    });
 
     if (uiClockId) clearInterval(uiClockId);
     uiClockId = setInterval(renderTimersAndOffline, 250);

@@ -9,6 +9,8 @@
   var SFX_VOLUME = 0.85;
   var VOICE_VOLUME = 0.95;
 
+  var PACK_URL = 'assets/audio/audio-pack.bin';
+
   var BGM_FILES = {
     intro: 'assets/audio/bgm-intro.mp3',
     normal: 'assets/audio/bgm-normal.mp3',
@@ -29,24 +31,7 @@
     lose: 'assets/audio/sfx/lose.wav'
   };
 
-  var COMMON_VOICES = [
-    'jiaodizhu', 'bujiao', 'buqiang', 'qiangdizhu1', 'qiangdizhu2',
-    'buyao1', 'buyao2', 'buyao3', 'buyao4',
-    'yapai1', 'yapai2', 'yapai3',
-    'baojing1', 'baojing2',
-    'shunzi', 'liandui', 'feiji', 'zhadan', 'wangzha',
-    'sandaiyi', 'sandaiyidui', 'sidaier', 'sidailiangdui'
-  ];
-
-  var RANK_VOICES = (function () {
-    var list = [];
-    for (var i = 1; i <= 15; i++) list.push(String(i));
-    for (var j = 1; j <= 13; j++) list.push('dui' + j);
-    for (var k = 1; k <= 13; k++) list.push('sange' + k);
-    return list;
-  })();
-
-  var canUseFetchBuffer =
+  var canUseFetchPack =
     typeof window !== 'undefined' &&
     window.location &&
     window.location.protocol !== 'file:' &&
@@ -54,18 +39,20 @@
 
   var bgmTracks = {};
   var bufferCache = {}; // url -> AudioBuffer
-  var rawArrayCache = {}; // url -> ArrayBuffer (fetched before AudioContext unlocked)
-  var loadingUrls = {}; // url -> Promise
-  var failedUrls = {}; // url -> true
-  var htmlAudioPool = {}; // url -> HTMLAudioElement fallback
-  var preloadStarted = false;
+  var rawWavViews = {}; // url -> Uint8Array slice inside audio-pack.bin
+  var packStarted = false;
+  var packLoaded = false;
+  var packFailed = false;
+  var packProgress = 0; // 0..100
+  var progressListeners = [];
+  var htmlAudioPool = {}; // url -> HTMLAudioElement fallback (for file:// or before pack finishes)
 
   var currentBgmKey = null;
   var desiredBgmKey = null;
   var fadeTimer = null;
   var audioUnlocked = false;
-  var resultSfxPlaying = null; // HTMLAudioElement
-  var resultBufferSource = null; // AudioBufferSourceNode
+  var resultSfxPlaying = null;
+  var resultBufferSource = null;
 
   try {
     muted = localStorage.getItem('ddz_muted') === '1';
@@ -73,6 +60,15 @@
   } catch (e) {
     muted = false;
     bgmMuted = false;
+  }
+
+  function emitProgress(pct, status) {
+    packProgress = pct;
+    for (var i = 0; i < progressListeners.length; i++) {
+      try {
+        progressListeners[i](pct, status);
+      } catch (e) {}
+    }
   }
 
   function createAudio(src, loop, volume) {
@@ -108,113 +104,169 @@
     return ctx;
   }
 
-  function decodeRawIfReady(url) {
-    if (bufferCache[url] || !rawArrayCache[url] || !ctx) return;
-    var arr = rawArrayCache[url];
-    delete rawArrayCache[url];
-    // Clone slice because decodeAudioData detaches the buffer
-    ctx.decodeAudioData(
-      arr.slice(0),
-      function (decoded) {
-        bufferCache[url] = decoded;
-      },
-      function () {
-        failedUrls[url] = true;
+  // Pure-JS synchronous PCM WAV decoder (handles 8-bit unsigned & 16-bit signed PCM at ANY sample rate,
+  // avoiding Chromium/Safari/WeChat decodeAudioData failures on 11025Hz 8-bit mono WAV files!).
+  function decodeWavPcm(u8, ac) {
+    if (!u8 || u8.length < 44 || !ac) return null;
+    var dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+    // Check 'RIFF' and 'WAVE'
+    if (
+      dv.getUint32(0, false) !== 0x52494646 ||
+      dv.getUint32(8, false) !== 0x57415645
+    ) {
+      return null;
+    }
+
+    var pos = 12;
+    var audioFormat = 1;
+    var numChannels = 1;
+    var sampleRate = 22050;
+    var bitsPerSample = 16;
+    var dataOffset = -1;
+    var dataLength = 0;
+
+    while (pos + 8 <= u8.length) {
+      var chunkId = dv.getUint32(pos, false);
+      var chunkSize = dv.getUint32(pos + 4, true);
+      var nextPos = pos + 8 + chunkSize + (chunkSize & 1);
+      if (chunkId === 0x666d7420) {
+        // 'fmt '
+        audioFormat = dv.getUint16(pos + 8, true);
+        numChannels = dv.getUint16(pos + 10, true);
+        sampleRate = dv.getUint32(pos + 12, true);
+        bitsPerSample = dv.getUint16(pos + 22, true);
+      } else if (chunkId === 0x64617461) {
+        // 'data'
+        dataOffset = pos + 8;
+        dataLength = Math.min(chunkSize, u8.length - dataOffset);
+        break;
       }
-    );
+      pos = nextPos;
+    }
+
+    if (audioFormat !== 1 || dataOffset < 0 || dataLength <= 0 || numChannels < 1) {
+      return null;
+    }
+    var bytesPerSample = bitsPerSample / 8;
+    if (bytesPerSample !== 1 && bytesPerSample !== 2) return null;
+    var frameBytes = numChannels * bytesPerSample;
+    var numFrames = Math.floor(dataLength / frameBytes);
+    if (numFrames <= 0) return null;
+
+    var buf = ac.createBuffer(numChannels, numFrames, sampleRate);
+    var chData = [];
+    for (var ch = 0; ch < numChannels; ch++) {
+      chData.push(buf.getChannelData(ch));
+    }
+
+    if (bytesPerSample === 1) {
+      for (var i = 0; i < numFrames; i++) {
+        var row = dataOffset + i * numChannels;
+        for (var c1 = 0; c1 < numChannels; c1++) {
+          chData[c1][i] = (u8[row + c1] - 128) / 128;
+        }
+      }
+    } else {
+      for (var j = 0; j < numFrames; j++) {
+        var row2 = dataOffset + j * frameBytes;
+        for (var c2 = 0; c2 < numChannels; c2++) {
+          chData[c2][j] = dv.getInt16(row2 + c2 * 2, true) / 32768;
+        }
+      }
+    }
+    return buf;
   }
 
-  function flushPendingDecodes() {
-    if (!ctx) return;
-    Object.keys(rawArrayCache).forEach(decodeRawIfReady);
+  function getOrDecodeBuffer(url, ac) {
+    if (bufferCache[url]) return bufferCache[url];
+    var u8 = rawWavViews[url];
+    if (!u8 || !ac) return null;
+    try {
+      var decoded = decodeWavPcm(u8, ac);
+      if (decoded) {
+        bufferCache[url] = decoded;
+        return decoded;
+      }
+    } catch (e) {}
+    return null;
   }
 
-  function loadBuffer(url) {
-    if (!canUseFetchBuffer || bufferCache[url] || failedUrls[url]) {
-      return Promise.resolve(bufferCache[url] || null);
+  function parsePack(arrayBuf) {
+    var dv = new DataView(arrayBuf);
+    var headerLen = dv.getUint32(0, true);
+    var headerBytes = new Uint8Array(arrayBuf, 4, headerLen);
+    var headerStr =
+      typeof TextDecoder !== 'undefined'
+        ? new TextDecoder('utf-8').decode(headerBytes)
+        : String.fromCharCode.apply(null, headerBytes);
+    var index = JSON.parse(headerStr);
+    var dataStart = 4 + headerLen;
+    var keys = Object.keys(index);
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i];
+      var entry = index[k];
+      rawWavViews[k] = new Uint8Array(arrayBuf, dataStart + entry[0], entry[1]);
     }
-    if (rawArrayCache[url]) {
-      if (ctx) decodeRawIfReady(url);
-      return Promise.resolve(bufferCache[url] || null);
-    }
-    if (loadingUrls[url]) return loadingUrls[url];
+    packLoaded = true;
+    emitProgress(100, 'ready');
+  }
 
-    var p = fetch(url)
+  function startLoadPack() {
+    if (packStarted || !canUseFetchPack) {
+      if (!canUseFetchPack) emitProgress(100, 'ready');
+      return;
+    }
+    packStarted = true;
+    emitProgress(1, 'loading');
+
+    fetch(PACK_URL)
       .then(function (resp) {
         if (!resp.ok) throw new Error('HTTP ' + resp.status);
-        return resp.arrayBuffer();
-      })
-      .then(function (arr) {
-        delete loadingUrls[url];
-        if (!ctx) {
-          rawArrayCache[url] = arr;
-          return null;
+        var total = Number(resp.headers.get('content-length')) || 0;
+        if (!resp.body || !resp.body.getReader) {
+          return resp.arrayBuffer();
         }
-        return new Promise(function (resolve) {
-          ctx.decodeAudioData(
-            arr.slice(0),
-            function (decoded) {
-              bufferCache[url] = decoded;
-              resolve(decoded);
-            },
-            function () {
-              failedUrls[url] = true;
-              resolve(null);
+        var reader = resp.body.getReader();
+        var chunks = [];
+        var received = 0;
+        function pump() {
+          return reader.read().then(function (res) {
+            if (res.done) {
+              var full = new Uint8Array(received);
+              var pos = 0;
+              for (var i = 0; i < chunks.length; i++) {
+                full.set(chunks[i], pos);
+                pos += chunks[i].length;
+              }
+              return full.buffer;
             }
-          );
-        });
+            chunks.push(res.value);
+            received += res.value.length;
+            if (total > 0) {
+              emitProgress(Math.min(99, Math.round((received / total) * 100)), 'loading');
+            } else {
+              // Estimate ~6.2 MB if Content-Length stripped by proxy compression
+              emitProgress(Math.min(95, Math.round((received / 6500000) * 100)), 'loading');
+            }
+            return pump();
+          });
+        }
+        return pump();
+      })
+      .then(function (buf) {
+        parsePack(buf);
       })
       .catch(function () {
-        delete loadingUrls[url];
-        failedUrls[url] = true;
-        return null;
+        packFailed = true;
+        emitProgress(100, 'fallback');
       });
-    loadingUrls[url] = p;
-    return p;
-  }
-
-  function startPreloadQueue() {
-    if (preloadStarted || !canUseFetchBuffer) return;
-    preloadStarted = true;
-
-    // Priority queue: 10 core SFX first, then common calls, then rank calls
-    var queue = [
-      SFX_FILES.select,
-      SFX_FILES.play,
-      SFX_FILES.click,
-      SFX_FILES.deal,
-      SFX_FILES.double,
-      SFX_FILES.plane,
-      SFX_FILES.bomb,
-      SFX_FILES.rocket,
-      SFX_FILES.win,
-      SFX_FILES.lose
-    ];
-    ['man', 'woman'].forEach(function (g) {
-      COMMON_VOICES.forEach(function (v) {
-        queue.push('assets/audio/voice/' + g + '/' + v + '.wav');
-      });
-    });
-    ['man', 'woman'].forEach(function (g) {
-      RANK_VOICES.forEach(function (v) {
-        queue.push('assets/audio/voice/' + g + '/' + v + '.wav');
-      });
-    });
-
-    var idx = 0;
-    var concurrency = 4;
-    function pump() {
-      if (idx >= queue.length) return;
-      var url = queue[idx++];
-      loadBuffer(url).then(pump);
-    }
-    for (var i = 0; i < concurrency; i++) pump();
   }
 
   function playBuffer(url, volume, isResult) {
     var ac = getAudioContext(false);
-    var buf = bufferCache[url];
-    if (!ac || !buf) return false;
+    if (!ac) return false;
+    var buf = getOrDecodeBuffer(url, ac);
+    if (!buf) return false;
     try {
       var src = ac.createBufferSource();
       var gain = ac.createGain();
@@ -406,9 +458,7 @@
     var url = SFX_FILES[name];
     if (!url) return;
     var v = typeof vol === 'number' ? vol : SFX_VOLUME;
-    if (bufferCache[url] && playBuffer(url, v, false)) return;
-    if (rawArrayCache[url] && ctx) decodeRawIfReady(url);
-    if (canUseFetchBuffer && !bufferCache[url] && !failedUrls[url]) loadBuffer(url);
+    if (playBuffer(url, v, false)) return;
     playHtmlAudio(url, v, fallbackFn, false);
   }
 
@@ -422,9 +472,7 @@
     if (muted || !clipName) return;
     var gender = SEAT_VOICES[seat] || 'man';
     var url = 'assets/audio/voice/' + gender + '/' + clipName + '.wav';
-    if (bufferCache[url] && playBuffer(url, VOICE_VOLUME, false)) return;
-    if (rawArrayCache[url] && ctx) decodeRawIfReady(url);
-    if (canUseFetchBuffer && !bufferCache[url] && !failedUrls[url]) loadBuffer(url);
+    if (playBuffer(url, VOICE_VOLUME, false)) return;
     playHtmlAudio(url, VOICE_VOLUME, null, false);
   }
 
@@ -456,7 +504,7 @@
       fallbackFn();
       return;
     }
-    if (bufferCache[url] && playBuffer(url, 0.92, true)) return;
+    if (playBuffer(url, 0.92, true)) return;
     var fellBack = false;
     function safeFallback() {
       if (fellBack) return;
@@ -474,13 +522,20 @@
         fadeToBgm(desiredBgmKey);
       }
     });
-    // Start quiet background fetch of SFX/voices right after initial page paint
-    if (canUseFetchBuffer) {
-      setTimeout(startPreloadQueue, 400);
-    }
+    // Start downloading the single packed audio bundle IMMEDIATELY on page open!
+    startLoadPack();
   }
 
   var Sound = {
+    DEAL_DURATION_MS: 3810,
+    onLoadProgress: function (fn) {
+      if (typeof fn !== 'function') return;
+      progressListeners.push(fn);
+      fn(packProgress, packLoaded ? 'ready' : packFailed ? 'fallback' : 'loading');
+    },
+    isPackLoaded: function () {
+      return packLoaded;
+    },
     isMuted: function () {
       return muted;
     },
@@ -518,8 +573,7 @@
       audioUnlocked = true;
       initBgmElements();
       getAudioContext(true);
-      flushPendingDecodes();
-      startPreloadQueue();
+      startLoadPack();
       if (desiredBgmKey && !bgmMuted && !currentBgmKey) {
         fadeToBgm(desiredBgmKey);
       }

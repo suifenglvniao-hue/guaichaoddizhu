@@ -1084,7 +1084,7 @@ html, body {
 }
 
 .hand-container .card {
-  animation: dealIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: dealIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes dealIn {
@@ -1684,6 +1684,35 @@ html, body {
 
 .avatar-option.selected img {
   border-color: #f57c00;
+}
+
+.audio-loader {
+  margin-bottom: 12px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #6b4c24;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.audio-loader.ready {
+  color: #167a54;
+}
+
+.audio-loader-track {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(138, 102, 50, 0.18);
+  overflow: hidden;
+}
+
+.audio-loader-bar {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ffaa2b, #28a774);
+  transition: width 0.18s ease;
 }
 
 .start-actions {
