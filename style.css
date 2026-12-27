@@ -2541,3 +2541,395 @@ html, body {
     padding: 2px 0;
   }
 }
+
+/* ==================== Auto-Rotated Full-Screen Landscape for Portrait Phones ==================== */
+.table-root.rotated-landscape {
+  position: fixed;
+  top: 0;
+  left: 100vw;
+  width: 100dvh;
+  height: 100vw;
+  min-height: 0;
+  transform-origin: top left;
+  transform: rotate(90deg);
+  overflow: hidden;
+  --card-w: 62px;
+  --card-h: 84px;
+  --card-rank-fs: 16px;
+  --card-suit-fs: 12px;
+  --card-center-fs: 25px;
+  --card-joker-label-fs: 10px;
+  --card-joker-emblem-fs: 22px;
+  --played-w: 44px;
+  --played-h: 60px;
+  --played-overlap: -24px;
+  --mini-w: 26px;
+  --mini-h: 36px;
+  --avatar-size: 40px;
+  --player-card-w: 72px;
+  --hand-lift: 6px;
+  --action-gap: 4px;
+  --tracker-top: 52px;
+  --toast-top: 96px;
+  --seat-inset: 10px;
+}
+
+.table-root.rotated-landscape .table-rim {
+  border-width: 5px;
+}
+
+.table-root.rotated-landscape .table-mat {
+  top: 50px;
+  bottom: 6px;
+  left: 10px;
+  right: 10px;
+  border-radius: 26px;
+}
+
+.table-root.rotated-landscape .table-corner {
+  display: none;
+}
+
+.table-root.rotated-landscape .hud-bar {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-rows: auto;
+  align-items: center;
+  padding: 5px 10px 2px;
+  gap: 6px;
+  width: 100%;
+}
+
+.table-root.rotated-landscape .hud-left {
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.table-root.rotated-landscape .stat-pill {
+  padding: 3px 8px;
+  font-size: 11px;
+}
+
+.table-root.rotated-landscape .stat-pill.compact {
+  display: none;
+}
+
+.table-root.rotated-landscape .room-pill {
+  display: inline-flex;
+  padding: 2px 5px 2px 8px;
+  gap: 4px;
+  font-size: 11px;
+}
+
+.table-root.rotated-landscape .room-exit-btn {
+  padding: 1px 6px;
+  font-size: 10px;
+}
+
+.table-root.rotated-landscape .hud-center {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: center;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 10px;
+  border-radius: 10px;
+}
+
+.table-root.rotated-landscape .bottom-cards {
+  gap: 4px;
+  min-height: 36px;
+}
+
+.table-root.rotated-landscape .round-meta {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+.table-root.rotated-landscape .meta-chip strong {
+  font-size: 11.5px;
+}
+
+.table-root.rotated-landscape .hud-right {
+  grid-column: 3;
+  grid-row: 1;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 3px;
+  align-items: center;
+}
+
+.table-root.rotated-landscape .icon-btn {
+  padding: 3px 7px;
+  font-size: 11px;
+  white-space: nowrap;
+  border-radius: 8px;
+}
+
+.table-root.rotated-landscape .icon-btn.icon-only {
+  padding: 3px 6px;
+}
+
+.table-root.rotated-landscape .btn-svg {
+  width: 14px;
+  height: 14px;
+}
+
+.table-root.rotated-landscape .arena {
+  padding: 2px 10px 6px;
+  min-width: 0;
+  width: 100%;
+  overflow: hidden;
+}
+
+.table-root.rotated-landscape .seat-left {
+  top: 22%;
+  left: 10px;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.table-root.rotated-landscape .seat-right {
+  top: 22%;
+  right: 10px;
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: 8px;
+}
+
+.table-root.rotated-landscape .player-card {
+  width: 72px;
+  padding: 5px 4px;
+  border-radius: 12px;
+}
+
+.table-root.rotated-landscape .avatar-wrap {
+  width: 40px;
+  height: 40px;
+  border-width: 2.5px;
+}
+
+.table-root.rotated-landscape .player-name {
+  font-size: 11px;
+}
+
+.table-root.rotated-landscape .player-beans {
+  font-size: 10px;
+}
+
+.table-root.rotated-landscape .card-count-badge {
+  font-size: 10px;
+  padding: 1px 6px;
+  margin-top: 3px;
+}
+
+.table-root.rotated-landscape .turn-timer {
+  font-size: 11px;
+  min-width: 30px;
+  padding: 1px 6px;
+  margin-top: 3px;
+}
+
+.table-root.rotated-landscape .play-zone {
+  min-width: 72px;
+  min-height: 60px;
+}
+
+.table-root.rotated-landscape .action-bubble {
+  font-size: 13px;
+  padding: 4px 12px;
+}
+
+.table-root.rotated-landscape .player-play-zone {
+  bottom: 6px;
+}
+
+.table-root.rotated-landscape .action-bar-wrap {
+  min-height: 36px;
+  padding: 0;
+}
+
+.table-root.rotated-landscape .action-bar {
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.table-root.rotated-landscape .turn-status {
+  padding: 4px 14px;
+  font-size: 12px;
+}
+
+.table-root.rotated-landscape .game-btn {
+  padding: 6px 14px;
+  font-size: 13px;
+}
+
+.table-root.rotated-landscape .game-btn.btn-lg {
+  padding: 8px 26px;
+  font-size: 15px;
+}
+
+.table-root.rotated-landscape .game-btn.btn-md {
+  padding: 6px 12px;
+  font-size: 12px;
+}
+
+.table-root.rotated-landscape .bottom-row {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+}
+
+.table-root.rotated-landscape .self-card,
+.table-root.rotated-landscape .self-spacer {
+  display: none;
+}
+
+.table-root.rotated-landscape .hand-container {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  height: 102px;
+  padding: 0 28px 2px;
+  flex-direction: row;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.table-root.rotated-landscape .hand-container .card.selected,
+.table-root.rotated-landscape .card.selected {
+  transform: translateY(-14px);
+}
+
+.table-root.rotated-landscape .card-tracker {
+  top: 52px;
+  width: min(92%, 560px);
+  max-width: 92%;
+  padding: 3px 6px;
+}
+
+.table-root.rotated-landscape .tracker-grid {
+  display: grid;
+  grid-template-columns: repeat(15, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.table-root.rotated-landscape .tracker-cell {
+  width: auto;
+  padding: 2px 0;
+}
+
+.table-root.rotated-landscape .toast {
+  position: absolute;
+  top: 96px;
+  max-width: 78%;
+  font-size: 12px;
+  padding: 5px 14px;
+}
+
+.table-root.rotated-landscape .start-overlay,
+.table-root.rotated-landscape .modal {
+  position: absolute;
+  inset: 0;
+  padding: 10px;
+}
+
+.table-root.rotated-landscape .start-card {
+  max-width: 560px;
+  padding: 12px 18px 10px;
+  border-radius: 20px;
+}
+
+.table-root.rotated-landscape .start-emblem,
+.table-root.rotated-landscape .start-tip {
+  display: none;
+}
+
+.table-root.rotated-landscape .start-title {
+  font-size: 24px;
+  margin: 0 0 2px;
+}
+
+.table-root.rotated-landscape .start-subtitle {
+  font-size: 11px;
+  margin-bottom: 6px;
+}
+
+.table-root.rotated-landscape .profile-panel {
+  padding: 7px 10px;
+  margin-bottom: 6px;
+}
+
+.table-root.rotated-landscape .profile-name-row {
+  margin-bottom: 6px;
+  font-size: 12px;
+}
+
+.table-root.rotated-landscape .profile-input {
+  padding: 4px 8px;
+  font-size: 13px;
+}
+
+.table-root.rotated-landscape .avatar-option {
+  padding: 4px 2px;
+  font-size: 10.5px;
+  flex-direction: row;
+  justify-content: center;
+  gap: 6px;
+}
+
+.table-root.rotated-landscape .avatar-option img {
+  width: 34px;
+  height: 34px;
+}
+
+.table-root.rotated-landscape .audio-loader {
+  margin-bottom: 6px;
+  font-size: 11px;
+}
+
+.table-root.rotated-landscape .start-actions {
+  flex-direction: row;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.table-root.rotated-landscape .modal-card {
+  max-width: 440px;
+  padding: 14px 18px;
+  max-height: 92%;
+  overflow-y: auto;
+}
+
+.table-root.rotated-landscape .result-banner {
+  margin-top: -12px;
+  font-size: 16px;
+  padding: 3px 18px;
+}
+
+.table-root.rotated-landscape .result-title {
+  font-size: 20px;
+  margin: 6px 0 4px;
+}
+
+.table-root.rotated-landscape .confetti-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.table-root.rotated-landscape .fx-banner {
+  font-size: 28px;
+  padding: 8px 22px;
+}

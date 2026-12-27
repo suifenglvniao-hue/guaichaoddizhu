@@ -370,12 +370,25 @@
     }
   }
 
+  function syncRotatedLandscape(vw, vh) {
+    var root = el('app');
+    if (!root) return false;
+    var w = vw || document.documentElement.clientWidth || window.innerWidth || 0;
+    var h = vh || window.innerHeight || 0;
+    // Auto-rotate portrait phones into crisp full-screen landscape Dou Dizhu mode!
+    var shouldRotate = w <= 820 && h > w * 1.05;
+    var changed = root.classList.contains('rotated-landscape') !== shouldRotate;
+    root.classList.toggle('rotated-landscape', shouldRotate);
+    return changed;
+  }
+
   function launchConfetti() {
     var canvas = el('confetti-canvas');
     if (!canvas) return;
     var ctx = canvas.getContext('2d');
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
+    var root = el('app');
+    canvas.width = (root && root.clientWidth) || window.innerWidth;
+    canvas.height = (root && root.clientHeight) || window.innerHeight;
     var pieces = [];
     var colors = ['#ffd54f', '#ff7043', '#4dd0e1', '#81c784', '#fff59d', '#ff8a65'];
     for (var i = 0; i < 95; i++) {
@@ -437,8 +450,7 @@
     var roomPill = el('hud-room');
     if (vs.isOnline && vs.roomId) {
       roomPill.classList.remove('hidden');
-      el('hud-room-text').textContent =
-        (vs.mode === 'friend' ? '房号 ' : '匹配 ') + vs.roomId;
+      el('hud-room-text').textContent = vs.roomId;
     } else {
       roomPill.classList.add('hidden');
     }
@@ -596,13 +608,16 @@
     sampleCard.style.visibility = 'hidden';
     sampleCard.style.position = 'absolute';
     container.appendChild(sampleCard);
-    var cardW = sampleCard.getBoundingClientRect().width || 64;
+    // Use offsetWidth so CSS rotate(90deg) on portrait phones never swaps width/height!
+    var cardW = sampleCard.offsetWidth || 60;
     container.removeChild(sampleCard);
 
     var n = hand.length;
     var isLandlord = vs.players[0].role === 'landlord';
-    var vw = window.innerWidth || 1280;
-    var useTwoRows = vw <= 560 && n > 10;
+    var rootEl = el('app');
+    var isRotated = !!(rootEl && rootEl.classList.contains('rotated-landscape'));
+    var vw = isRotated ? (rootEl.clientWidth || window.innerHeight) : (window.innerWidth || 1280);
+    var useTwoRows = !isRotated && vw <= 560 && n > 10;
 
     function buildRow(cardsSlice, startIdx, zOffset, availW) {
       var row = document.createElement('div');
@@ -783,6 +798,7 @@
     // Re-sync hand layout automatically if viewport rotated or resized without firing resize event
     var vwNow = Math.round(document.documentElement.clientWidth || window.innerWidth || 0);
     var vhNow = Math.round(window.innerHeight || 0);
+    syncRotatedLandscape(vwNow, vhNow);
     var vSig = vwNow + 'x' + vhNow;
     if (lastViewportSig && vSig !== lastViewportSig) {
       lastViewportSig = vSig;
@@ -1816,6 +1832,7 @@
   }
 
   function init() {
+    syncRotatedLandscape();
     applyLocalProfile();
     syncProfileUI();
     setupAvatarFallbacks();
